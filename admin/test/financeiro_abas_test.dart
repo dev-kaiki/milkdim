@@ -87,7 +87,7 @@ void main() {
 
   testWidgets('mostra as quatro abas e abre no Resumo', (t) async {
     await _abrir(t, _Fonte(), agora);
-    for (final n in ['Resumo', 'Vendas', 'Saídas', 'Ano']) {
+    for (final n in ['Resumo', 'Vendas', 'Gastos', 'Ano']) {
       expect(find.widgetWithText(Tab, n), findsOneWidget);
     }
     expect(find.text('Resultado do mês'), findsOneWidget);
@@ -133,14 +133,14 @@ void main() {
     expect(find.text('Vendas por vendedor'), findsOneWidget);
   });
 
-  testWidgets('Saídas tem Lançar saída e Categorias', (t) async {
+  testWidgets('Gastos tem Lançar gasto e Categorias', (t) async {
     await _abrir(
         t, _Fonte(saidas: [_saida(3000, DateTime(2026, 11, 5))]), agora);
-    expect(find.text('Lançar saída'), findsNothing);
-    await _aba(t, 'Saídas');
-    expect(find.text('Lançar saída'), findsOneWidget);
-    expect(find.byTooltip('Categorias'), findsOneWidget);
-    expect(find.text('Saídas do mês'), findsOneWidget);
+    expect(find.text('Lançar gasto'), findsNothing);
+    await _aba(t, 'Gastos');
+    expect(find.text('Lançar gasto'), findsOneWidget);
+    expect(find.text('Categorias'), findsOneWidget);
+    expect(find.text('Gastos do mês'), findsOneWidget);
   });
 
   testWidgets('Ano mostra 12 meses, — nos meses sem dado e Total', (t) async {
@@ -178,7 +178,7 @@ void main() {
   testWidgets('erro de carga: todas as abas mostram Tentar de novo',
       (t) async {
     await _abrir(t, _Fonte(falhar: true), agora);
-    for (final n in ['Resumo', 'Vendas', 'Saídas', 'Ano']) {
+    for (final n in ['Resumo', 'Vendas', 'Gastos', 'Ano']) {
       await _aba(t, n);
       expect(find.text('Tentar de novo'), findsOneWidget, reason: n);
       expect(find.text('R\$ 0,00'), findsNothing, reason: n);
@@ -194,7 +194,7 @@ void main() {
       saidas: [_saida(329000, DateTime(2026, 11, 5))],
     );
     await _abrir(t, f, agora, largura: 360);
-    for (final n in ['Resumo', 'Vendas', 'Saídas', 'Ano']) {
+    for (final n in ['Resumo', 'Vendas', 'Gastos', 'Ano']) {
       await _aba(t, n);
       expect(t.takeException(), isNull, reason: n);
     }
@@ -212,7 +212,7 @@ void main() {
     final seta = find.textContaining('▲ 100%');
     expect(seta, findsOneWidget, reason: '200 vs 100 no recorte');
     final card = find.ancestor(of: seta, matching: find.byType(MdCard));
-    expect(find.descendant(of: card, matching: find.text('Saídas')),
+    expect(find.descendant(of: card, matching: find.text('Gastos')),
         findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('R\$ 500,00')),
         findsOneWidget);
@@ -236,7 +236,7 @@ void main() {
           valorCentavos: 2222),
     ]);
     await _abrir(t, f, agora);
-    await _aba(t, 'Saídas');
+    await _aba(t, 'Gastos');
     expect(find.textContaining('Conta nova'), findsWidgets);
     expect(find.textContaining('Conta antiga'), findsNothing);
   });

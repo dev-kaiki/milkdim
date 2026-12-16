@@ -260,7 +260,7 @@ class _ProdutosTabState extends State<ProdutosTab> {
     String? falhaTipo;
     final tiposIndisponiveis = _tiposFalhou;
     // Tipos ativos; o tipo atual do produto aparece mesmo se estiver inativo.
-    final opcoesTipo = _tipos.where((t) => t.ativo || t.id == tipoOriginal).toList();
+    var opcoesTipo = _tipos.where((t) => t.ativo || t.id == tipoOriginal).toList();
 
     final saved = await showDialog<bool>(
       context: context,
@@ -369,8 +369,10 @@ class _ProdutosTabState extends State<ProdutosTab> {
                             prefixIcon: Icon(Icons.inventory),
                           ),
                         )
-                      else
+                      else ...[
                       DropdownButtonFormField<int?>(
+                        // Tipo criado aqui já fica escolhido.
+                        key: ValueKey(('tipo', opcoesTipo.length)),
                         isExpanded: true,
                         initialValue: tipoSel,
                         decoration: const InputDecoration(
@@ -395,6 +397,22 @@ class _ProdutosTabState extends State<ProdutosTab> {
                         ],
                         onChanged: (v) => setStateSB(() => tipoSel = v),
                       ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.add),
+                          label: const Text('Nova caixa'),
+                          onPressed: () async {
+                            final t = await _criarTipo(context);
+                            if (t == null || !context.mounted) return;
+                            setStateSB(() {
+                              opcoesTipo = [...opcoesTipo, t];
+                              tipoSel = t.id;
+                            });
+                          },
+                        ),
+                      ),
+                      ],
                       const SizedBox(height: 8.0),
                       Row(
                         children: [
@@ -464,6 +482,20 @@ class _ProdutosTabState extends State<ProdutosTab> {
       }
       await _fetchProdutos();
     }
+  }
+
+  /// Cria um tipo de caixa a partir do cadastro do produto; null se cancelou.
+  Future<TipoCaixa?> _criarTipo(BuildContext context) async {
+    TipoCaixa? criado;
+    await mostrarFormularioTipoCaixa(context, salvar: (d) async {
+      await _fonteCaixas.criarTipo(d.nome, d.capacidade, d.misturaSabores);
+      final tipos = await _fonteCaixas.tiposCaixa();
+      _tipos = tipos;
+      criado = tipos
+          .where((t) => chaveNome(t.nome) == chaveNome(d.nome))
+          .firstOrNull;
+    });
+    return criado;
   }
 
   Future<void> _abrirTiposCaixa() async {

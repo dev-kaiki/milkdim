@@ -98,11 +98,11 @@ void main() {
     expect(find.text('R\$ 30,00'), findsWidgets);
     expect(find.text('R\$ 120,00'), findsOneWidget);
     expect(find.text('A receber'), findsOneWidget);
-    expect(find.text('Lançar saída'), findsNothing,
+    expect(find.text('Lançar gasto'), findsNothing,
         reason: 'o botão fica na aba Saídas');
-    await t.tap(find.widgetWithText(Tab, 'Saídas'));
+    await t.tap(find.widgetWithText(Tab, 'Gastos'));
     await t.pumpAndSettle();
-    expect(find.text('Lançar saída'), findsOneWidget);
+    expect(find.text('Lançar gasto'), findsOneWidget);
   });
 
   testWidgets('mês anterior não mostra A receber e mostra o aviso de histórico',
@@ -148,7 +148,7 @@ void main() {
       ],
     );
     await _abrir(t, f, DateTime(2026, 11, 25));
-    await t.tap(find.widgetWithText(Tab, 'Saídas'));
+    await t.tap(find.widgetWithText(Tab, 'Gastos'));
     await t.pumpAndSettle();
     expect(find.text('Frete antigo'), findsWidgets);
     expect(find.text('Sem categoria'), findsNothing);
@@ -164,10 +164,10 @@ void main() {
     await _abrir(t, f, DateTime(2026, 11, 25), largura: 360);
     expect(t.takeException(), isNull);
     expect(find.text('Novembro 2026'), findsOneWidget);
-    await t.tap(find.widgetWithText(Tab, 'Saídas'));
+    await t.tap(find.widgetWithText(Tab, 'Gastos'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
-    expect(find.text('Lançar saída'), findsOneWidget);
+    expect(find.text('Lançar gasto'), findsOneWidget);
   });
 
   testWidgets('selecionar a aba de novo recarrega (e fechar não)', (t) async {

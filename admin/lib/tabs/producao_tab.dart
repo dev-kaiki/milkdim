@@ -235,7 +235,7 @@ class _ProducaoTabState extends State<ProducaoTab> {
     try {
       atual = await lerTamanhoEtiqueta();
     } catch (_) {
-      atual = TamanhoEtiqueta.m100x100;
+      atual = tamanhoEtiquetaPadrao;
     }
     if (!mounted) return;
     final novo = await showDialog<TamanhoEtiqueta>(

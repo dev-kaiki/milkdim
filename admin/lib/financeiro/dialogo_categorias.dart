@@ -15,6 +15,15 @@ Future<void> mostrarDialogoCategorias(
   );
 }
 
+/// Pergunta o nome de uma categoria; null se cancelou. Nunca devolve vazio.
+Future<String?> pedirNomeCategoria(BuildContext context, String titulo,
+    {String inicial = ''}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _DialogoNome(titulo: titulo, inicial: inicial),
+  );
+}
+
 class _DialogoCategorias extends StatefulWidget {
   final FonteFinanceiro fonte;
   const _DialogoCategorias({required this.fonte});
@@ -63,21 +72,15 @@ class _DialogoCategoriasState extends State<_DialogoCategorias> {
     await _recarregar();
   }
 
-  Future<String?> _pedirNome(String titulo, {String inicial = ''}) {
-    return showDialog<String>(
-      context: context,
-      builder: (_) => _DialogoNome(titulo: titulo, inicial: inicial),
-    );
-  }
-
   Future<void> _nova() async {
-    final nome = await _pedirNome('Nova categoria');
+    final nome = await pedirNomeCategoria(context, 'Nova categoria');
     if (nome == null) return;
     await _agir(() => widget.fonte.criarCategoria(nome));
   }
 
   Future<void> _renomear(CategoriaSaida c) async {
-    final nome = await _pedirNome('Renomear categoria', inicial: c.nome);
+    final nome = await pedirNomeCategoria(context, 'Renomear categoria',
+        inicial: c.nome);
     if (nome == null || nome == c.nome) return;
     await _agir(() => widget.fonte.renomearCategoria(c.id, nome));
   }

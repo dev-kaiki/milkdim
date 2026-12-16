@@ -54,7 +54,7 @@ class AbaAno extends StatelessWidget {
       linha([
         cel('Mês', 80, direita: false, estilo: cab),
         cel('Vendas', _wValor, estilo: cab),
-        cel('Saídas', _wValor, estilo: cab),
+        cel('Gastos', _wValor, estilo: cab),
         cel('Resultado', _wValor, estilo: cab),
         cel('Margem', 70, estilo: cab),
         cel('Pedidos', 70, estilo: cab),

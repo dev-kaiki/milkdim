@@ -52,6 +52,10 @@ class _Fonte implements FonteFinanceiro {
   Future<void> criarCategoria(String nome) async {
     if (erroCriar != null) throw erroCriar!;
     criadas.add(nome);
+    cats = [
+      ...cats,
+      CategoriaSaida(id: 90 + criadas.length, nome: nome, ativa: true, ordem: 99),
+    ];
   }
 
   @override
@@ -74,7 +78,7 @@ Future<void> _abrir(WidgetTester t, _Fonte f, {double largura = 1000}) async {
   ));
   await t.pumpAndSettle();
   // Lançar, editar, apagar e categorias ficam na aba Saídas.
-  await t.tap(find.widgetWithText(Tab, 'Saídas'));
+  await t.tap(find.widgetWithText(Tab, 'Gastos'));
   await t.pumpAndSettle();
 }
 
@@ -90,7 +94,7 @@ void main() {
   testWidgets('lançar saída válida chama inserirSaida com centavos', (t) async {
     final f = _Fonte();
     await _abrir(t, f);
-    await t.tap(find.text('Lançar saída'));
+    await t.tap(find.text('Lançar gasto'));
     await t.pumpAndSettle();
 
     await t.tap(find.byType(DropdownButtonFormField<int>));
@@ -114,7 +118,7 @@ void main() {
   testWidgets('valor inválido não grava', (t) async {
     final f = _Fonte();
     await _abrir(t, f);
-    await t.tap(find.text('Lançar saída'));
+    await t.tap(find.text('Lançar gasto'));
     await t.pumpAndSettle();
     await t.tap(find.byType(DropdownButtonFormField<int>));
     await t.pumpAndSettle();
@@ -130,7 +134,7 @@ void main() {
   testWidgets('sem categoria mostra Escolha a categoria.', (t) async {
     final f = _Fonte();
     await _abrir(t, f);
-    await t.tap(find.text('Lançar saída'));
+    await t.tap(find.text('Lançar gasto'));
     await t.pumpAndSettle();
     await t.enterText(find.widgetWithText(TextField, 'Valor'), '10');
     await t.tap(find.text('Salvar'));
@@ -142,7 +146,7 @@ void main() {
   testWidgets('categoria desativada não aparece para lançar', (t) async {
     final f = _Fonte();
     await _abrir(t, f);
-    await t.tap(find.text('Lançar saída'));
+    await t.tap(find.text('Lançar gasto'));
     await t.pumpAndSettle();
     await t.tap(find.byType(DropdownButtonFormField<int>));
     await t.pumpAndSettle();
@@ -172,15 +176,15 @@ void main() {
   testWidgets('apagar pede confirmação', (t) async {
     final f = _Fonte(saidas: [_saidaExistente()]);
     await _abrir(t, f);
-    await t.tap(find.byTooltip('Apagar saída'));
+    await t.tap(find.byTooltip('Apagar gasto'));
     await t.pumpAndSettle();
-    expect(find.text('Apagar esta saída?'), findsOneWidget);
+    expect(find.text('Apagar este gasto?'), findsOneWidget);
     expect(find.text('Aluguel · 05/11/2026 · R\$ 300,00'), findsOneWidget);
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
     expect(f.apagadas, isEmpty);
 
-    await t.tap(find.byTooltip('Apagar saída'));
+    await t.tap(find.byTooltip('Apagar gasto'));
     await t.pumpAndSettle();
     await t.tap(find.text('Apagar'));
     await t.pumpAndSettle();
@@ -203,11 +207,49 @@ void main() {
     expect(f.inseridas, isEmpty);
   });
 
+  testWidgets('Nova categoria dentro do lançar gasto cria e já escolhe',
+      (t) async {
+    final f = _Fonte();
+    await _abrir(t, f);
+    await t.tap(find.text('Lançar gasto'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Valor'), '12,50');
+    await t.tap(find.text('Nova categoria'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Nome'), 'Combustível');
+    await t.tap(find.text('Salvar').last);
+    await t.pumpAndSettle();
+    expect(f.criadas, ['Combustível']);
+    expect(find.text('Combustível'), findsOneWidget);
+    await t.tap(find.text('Salvar'));
+    await t.pumpAndSettle();
+    expect(f.inseridas.single.categoriaId, 91);
+    expect(f.inseridas.single.valorCentavos, 1250);
+  });
+
+  testWidgets('Nova categoria repetida mostra o erro e mantém o que foi digitado',
+      (t) async {
+    final f = _Fonte()
+      ..erroCriar = RepoFailure('Já existe uma categoria com esse nome.');
+    await _abrir(t, f);
+    await t.tap(find.text('Lançar gasto'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Valor'), '12,50');
+    await t.tap(find.text('Nova categoria'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Nome'), 'Aluguel');
+    await t.tap(find.text('Salvar').last);
+    await t.pumpAndSettle();
+    expect(find.text('Já existe uma categoria com esse nome.'), findsOneWidget);
+    expect(find.text('12,50'), findsOneWidget);
+    expect(f.inseridas, isEmpty);
+  });
+
   testWidgets('categoria duplicada mostra a mensagem do serviço', (t) async {
     final f = _Fonte()
       ..erroCriar = RepoFailure('Já existe uma categoria com esse nome.');
     await _abrir(t, f);
-    await t.tap(find.byTooltip('Categorias'));
+    await t.tap(find.text('Categorias'));
     await t.pumpAndSettle();
     expect(find.text('Frete antigo (desativada)'), findsOneWidget);
     await t.tap(find.text('Nova categoria'));
@@ -223,7 +265,7 @@ void main() {
       (t) async {
     final f = _Fonte();
     await _abrir(t, f);
-    await t.tap(find.byTooltip('Categorias'));
+    await t.tap(find.text('Categorias'));
     await t.pumpAndSettle();
 
     await t.tap(find.text('Nova categoria'));
@@ -266,8 +308,8 @@ void main() {
     final f = _Fonte(saidas: [_saidaExistente()]);
     await _abrir(t, f, largura: 360);
     expect(t.takeException(), isNull);
-    expect(find.text('Lançar saída'), findsOneWidget);
-    expect(find.byTooltip('Categorias'), findsOneWidget);
+    expect(find.text('Lançar gasto'), findsOneWidget);
+    expect(find.text('Categorias'), findsOneWidget);
   });
 
   testWidgets('lançar mostra a data; edição mostra Saída alterada.', (t) async {
@@ -277,12 +319,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Salvar'));
     await t.pumpAndSettle();
-    expect(find.text('Saída alterada.'), findsOneWidget);
+    expect(find.text('Gasto alterado.'), findsOneWidget);
     ScaffoldMessenger.of(t.element(find.byType(FinanceiroTab)))
         .hideCurrentSnackBar();
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Lançar saída'));
+    await t.tap(find.text('Lançar gasto'));
     await t.pumpAndSettle();
     await t.tap(find.byType(DropdownButtonFormField<int>));
     await t.pumpAndSettle();
@@ -291,7 +333,7 @@ void main() {
     await t.enterText(find.widgetWithText(TextField, 'Valor'), '10');
     await t.tap(find.text('Salvar'));
     await t.pumpAndSettle();
-    expect(find.text('Saída lançada em 25/11/2026.'), findsOneWidget);
+    expect(find.text('Gasto lançado em 25/11/2026.'), findsOneWidget);
   });
 
   testWidgets('saída em outro mês avisa onde ela aparece', (t) async {
@@ -300,7 +342,7 @@ void main() {
     await t.tap(find.byTooltip('Mês anterior'));
     await t.pumpAndSettle();
     expect(find.text('Outubro 2026'), findsOneWidget);
-    await t.tap(find.text('Lançar saída'));
+    await t.tap(find.text('Lançar gasto'));
     await t.pumpAndSettle();
     await t.tap(find.byType(DropdownButtonFormField<int>));
     await t.pumpAndSettle();
@@ -311,7 +353,7 @@ void main() {
     await t.pumpAndSettle();
     expect(
         find.text(
-            'Saída lançada em 25/11/2026. Ela aparece em Novembro 2026.'),
+            'Gasto lançado em 25/11/2026. Ele aparece em Novembro 2026.'),
         findsOneWidget);
   });
 }

@@ -17,11 +17,15 @@ class FonteCaixasFalsa implements FonteCaixas {
   final Object? falhaSalvar;
   final List<String>? log;
   final List<VolumesPedido> gravados = [];
+  final List<TipoCaixa> criados = [];
+  final List<(int, int?)> ligados = [];
+  Object? falhaCriar;
+  Object? falhaLigar;
 
   @override
   Future<List<TipoCaixa>> tiposCaixa() async {
     if (falhaTipos) throw Exception('tabela inexistente');
-    return tipos;
+    return [...tipos, ...criados];
   }
 
   @override
@@ -35,9 +39,21 @@ class FonteCaixasFalsa implements FonteCaixas {
   }
 
   @override
-  Future<void> criarTipo(String nome, int capacidade, bool mistura) async {}
+  Future<void> criarTipo(String nome, int capacidade, bool mistura) async {
+    if (falhaCriar != null) throw falhaCriar!;
+    criados.add(TipoCaixa(
+        id: 100 + criados.length,
+        nome: nome,
+        capacidade: capacidade,
+        misturaSabores: mistura,
+        ativo: true));
+  }
+
   @override
   Future<void> alterarTipo(TipoCaixa t) async {}
   @override
-  Future<void> definirTipoDoProduto(int produtoId, int? tipoId) async {}
+  Future<void> definirTipoDoProduto(int produtoId, int? tipoId) async {
+    if (falhaLigar != null) throw falhaLigar!;
+    ligados.add((produtoId, tipoId));
+  }
 }

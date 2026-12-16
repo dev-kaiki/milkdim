@@ -16,6 +16,181 @@ Future<void> mostrarDialogoTiposCaixa(BuildContext context, FonteCaixas fonte) {
 
 String _mensagemDe(Object e) => e is RepoFailure ? e.message : '$e';
 
+/// O que o formulário de tipo de caixa devolve. [produtos] são os marcados em
+/// "Produtos que vão nesta caixa".
+class DadosTipoCaixa {
+  final String nome;
+  final int capacidade;
+  final bool misturaSabores;
+  final bool ativo;
+  final List<String> produtos;
+
+  const DadosTipoCaixa({
+    required this.nome,
+    required this.capacidade,
+    required this.misturaSabores,
+    this.ativo = true,
+    this.produtos = const [],
+  });
+}
+
+/// Formulário de criar ou editar ([tipo]) um tipo de caixa. Só fecha depois
+/// que [salvar] dá certo; se falhar, mostra o erro e deixa corrigir. Devolve
+/// null se cancelou.
+///
+/// - [produtos]: nomes oferecidos em "Produtos que vão nesta caixa".
+Future<DadosTipoCaixa?> mostrarFormularioTipoCaixa(
+  BuildContext context, {
+  TipoCaixa? tipo,
+  List<String> produtos = const [],
+  required Future<void> Function(DadosTipoCaixa) salvar,
+}) {
+  return showDialog<DadosTipoCaixa>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) =>
+        _FormularioTipoCaixa(tipo: tipo, produtos: produtos, salvar: salvar),
+  );
+}
+
+class _FormularioTipoCaixa extends StatefulWidget {
+  final TipoCaixa? tipo;
+  final List<String> produtos;
+  final Future<void> Function(DadosTipoCaixa) salvar;
+  const _FormularioTipoCaixa(
+      {required this.tipo, required this.produtos, required this.salvar});
+
+  @override
+  State<_FormularioTipoCaixa> createState() => _FormularioTipoCaixaState();
+}
+
+class _FormularioTipoCaixaState extends State<_FormularioTipoCaixa> {
+  final _form = GlobalKey<FormState>();
+  late final _nome = TextEditingController(text: widget.tipo?.nome ?? '');
+  late final _capacidade =
+      TextEditingController(text: widget.tipo?.capacidade.toString() ?? '');
+  late bool _mistura = widget.tipo?.misturaSabores ?? true;
+  late bool _ativo = widget.tipo?.ativo ?? true;
+  final _marcados = <String>{};
+  bool _salvando = false;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _capacidade.dispose();
+    super.dispose();
+  }
+
+  Future<void> _salvar() async {
+    if (_salvando || !_form.currentState!.validate()) return;
+    final d = DadosTipoCaixa(
+      nome: _nome.text.trim(),
+      capacidade: int.parse(_capacidade.text.trim()),
+      misturaSabores: _mistura,
+      ativo: _ativo,
+      produtos: [
+        for (final p in widget.produtos)
+          if (_marcados.contains(p)) p
+      ],
+    );
+    setState(() => _salvando = true);
+    try {
+      await widget.salvar(d);
+      if (mounted) Navigator.pop(context, d);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _salvando = false);
+      showMdSnack(context, _mensagemDe(e), tipo: MdTipo.erro);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final novo = widget.tipo == null;
+    return AlertDialog(
+      title: TituloDialogo(
+        icone: novo ? Icons.add_box : Icons.edit,
+        texto: novo ? 'Novo tipo de caixa' : 'Editar tipo de caixa',
+      ),
+      content: SizedBox(
+        width: 420,
+        child: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: _nome,
+                  autofocus: novo,
+                  decoration:
+                      const InputDecoration(labelText: 'Nome da caixa *'),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Informe o nome'
+                      : null,
+                ),
+                const SizedBox(height: MdSpace.md),
+                TextFormField(
+                  controller: _capacidade,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'Quantos produtos cabem *'),
+                  validator: (v) {
+                    final n = int.tryParse((v ?? '').trim());
+                    return (n == null || n <= 0)
+                        ? 'Informe um número maior que zero.'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: MdSpace.sm),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Misturar sabores na mesma caixa'),
+                  value: _mistura,
+                  onChanged: (v) => setState(() => _mistura = v),
+                ),
+                if (!novo)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Ativo'),
+                    value: _ativo,
+                    onChanged: (v) => setState(() => _ativo = v),
+                  ),
+                if (widget.produtos.isNotEmpty) ...[
+                  const SizedBox(height: MdSpace.sm),
+                  Text('Produtos que vão nesta caixa',
+                      style: Theme.of(context).textTheme.titleSmall),
+                  for (final p in widget.produtos)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      dense: true,
+                      title: Text(p.trim()),
+                      value: _marcados.contains(p),
+                      onChanged: (v) => setState(() =>
+                          v == true ? _marcados.add(p) : _marcados.remove(p)),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: _salvando ? null : () => Navigator.pop(context),
+            child: const Text('Cancelar')),
+        FilledButton.icon(
+          icon: const Icon(Icons.save),
+          label: const Text('Salvar'),
+          onPressed: _salvando ? null : _salvar,
+        ),
+      ],
+    );
+  }
+}
+
 class _DialogoTiposCaixa extends StatefulWidget {
   final FonteCaixas fonte;
   const _DialogoTiposCaixa({required this.fonte});
@@ -55,101 +230,22 @@ class _DialogoTiposCaixaState extends State<_DialogoTiposCaixa> {
   }
 
   Future<void> _editar([TipoCaixa? tipo]) async {
-    final nomeCtrl = TextEditingController(text: tipo?.nome ?? '');
-    final capCtrl =
-        TextEditingController(text: tipo == null ? '' : '${tipo.capacidade}');
-    final formKey = GlobalKey<FormState>();
-    var mistura = tipo?.misturaSabores ?? true;
-    var ativo = tipo?.ativo ?? true;
-
-    final ok = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSB) => AlertDialog(
-          title: TituloDialogo(
-            icone: tipo == null ? Icons.add_box : Icons.edit,
-            texto: tipo == null ? 'Novo tipo de caixa' : 'Editar tipo de caixa',
-          ),
-          content: Form(
-            key: formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextFormField(
-                    controller: nomeCtrl,
-                    decoration: const InputDecoration(labelText: 'Nome *'),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Informe o nome'
-                        : null,
-                  ),
-                  const SizedBox(height: MdSpace.md),
-                  TextFormField(
-                    controller: capCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Capacidade (unidades) *'),
-                    validator: (v) {
-                      final n = int.tryParse((v ?? '').trim());
-                      return (n == null || n <= 0) ? 'Capacidade inválida.' : null;
-                    },
-                  ),
-                  const SizedBox(height: MdSpace.sm),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Misturar sabores na mesma caixa'),
-                    value: mistura,
-                    onChanged: (v) => setSB(() => mistura = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Ativo'),
-                    value: ativo,
-                    onChanged: (v) => setSB(() => ativo = v),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar')),
-            FilledButton.icon(
-              icon: const Icon(Icons.save),
-              label: const Text('Salvar'),
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                final nome = nomeCtrl.text.trim();
-                final cap = int.parse(capCtrl.text.trim());
-                try {
-                  if (tipo == null) {
-                    await widget.fonte.criarTipo(nome, cap, mistura);
-                  } else {
-                    await widget.fonte.alterarTipo(TipoCaixa(
-                      id: tipo.id,
-                      nome: nome,
-                      capacidade: cap,
-                      misturaSabores: mistura,
-                      ativo: ativo,
-                    ));
-                  }
-                  if (ctx.mounted) Navigator.pop(ctx, true);
-                } catch (e) {
-                  if (!ctx.mounted) return;
-                  showMdSnack(ctx, _mensagemDe(e), tipo: MdTipo.erro);
-                }
-              },
-            ),
-          ],
-        ),
-      ),
+    final d = await mostrarFormularioTipoCaixa(
+      context,
+      tipo: tipo,
+      salvar: (d) => tipo == null
+          ? widget.fonte.criarTipo(d.nome, d.capacidade, d.misturaSabores)
+          : widget.fonte.alterarTipo(TipoCaixa(
+              id: tipo.id,
+              nome: d.nome,
+              capacidade: d.capacidade,
+              misturaSabores: d.misturaSabores,
+              ativo: d.ativo,
+            )),
     );
-    if (ok == true) {
-      setState(() => _carregando = true);
-      await _carregar();
-    }
+    if (d == null || !mounted) return;
+    setState(() => _carregando = true);
+    await _carregar();
   }
 
   @override

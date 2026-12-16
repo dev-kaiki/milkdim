@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:milkdim_ui/milkdim_ui.dart';
 
 import '../models/pedido.dart';
+import 'dialogo_tipos_caixa.dart';
 import 'volumes.dart';
 
 /// Abre a tela de volumes. Devolve os volumes confirmados (botão "Imprimir"),
@@ -16,6 +17,10 @@ import 'volumes.dart';
 /// - [somenteLeitura]: só "Imprimir" e "Cancelar".
 /// - [sugestao]: volumes para voltar quando se desliga "Pedido solto" e a
 ///   tela abriu em pedido solto.
+/// - [criarTipo]: cria o tipo de caixa (e liga a ele os produtos marcados) e o
+///   devolve; sem ela, "Nova caixa" só oferece os tipos que já existem.
+/// - [produtosSemTipo]: produtos do pedido ainda sem tipo de caixa, oferecidos
+///   no formulário de criar.
 Future<VolumesPedido?> mostrarTelaVolumes(
   BuildContext context, {
   required Pedido pedido,
@@ -24,6 +29,8 @@ Future<VolumesPedido?> mostrarTelaVolumes(
   List<String> avisos = const [],
   bool somenteLeitura = false,
   VolumesPedido? sugestao,
+  Future<TipoCaixa> Function(DadosTipoCaixa)? criarTipo,
+  List<String> produtosSemTipo = const [],
 }) {
   return Navigator.of(context).push<VolumesPedido>(
     MaterialPageRoute(
@@ -35,6 +42,8 @@ Future<VolumesPedido?> mostrarTelaVolumes(
         avisos: avisos,
         somenteLeitura: somenteLeitura,
         sugestao: sugestao,
+        criarTipo: criarTipo,
+        produtosSemTipo: produtosSemTipo,
       ),
     ),
   );
@@ -73,6 +82,8 @@ class TelaVolumes extends StatefulWidget {
   final List<String> avisos;
   final bool somenteLeitura;
   final VolumesPedido? sugestao;
+  final Future<TipoCaixa> Function(DadosTipoCaixa)? criarTipo;
+  final List<String> produtosSemTipo;
 
   const TelaVolumes({
     super.key,
@@ -82,6 +93,8 @@ class TelaVolumes extends StatefulWidget {
     this.avisos = const [],
     this.somenteLeitura = false,
     this.sugestao,
+    this.criarTipo,
+    this.produtosSemTipo = const [],
   });
 
   @override
@@ -90,6 +103,9 @@ class TelaVolumes extends StatefulWidget {
 
 class _TelaVolumesState extends State<TelaVolumes> {
   late bool _solto = widget.inicial.solto;
+  // Cópias: um tipo criado aqui entra na lista, e seus produtos saem da outra.
+  late final Map<String, TipoCaixa> _tipos = {...widget.tiposPorNome};
+  late final List<String> _semTipo = [...widget.produtosSemTipo];
   late List<_Vol> _vols = _de(widget.inicial);
   // Montagem anterior ao "Pedido solto", para voltar sem perder a edição.
   List<_Vol>? _guardado;
@@ -140,7 +156,7 @@ class _TelaVolumesState extends State<TelaVolumes> {
   }
 
   List<TipoCaixa> get _tiposAtivos =>
-      widget.tiposPorNome.values.where((t) => t.ativo).toList();
+      _tipos.values.where((t) => t.ativo).toList();
 
   void _alternarSolto(bool v) {
     setState(() {
@@ -160,11 +176,25 @@ class _TelaVolumesState extends State<TelaVolumes> {
     });
   }
 
+  /// Caixas ficam antes dos avulsos.
+  int get _fimDasCaixas {
+    var pos = _vols.length;
+    while (pos > 0 && !_vols[pos - 1].caixa) {
+      pos--;
+    }
+    return pos;
+  }
+
   Future<void> _novaCaixa() async {
     final tipos = _tiposAtivos;
-    if (tipos.isEmpty) return;
-    TipoCaixa? t = tipos.length == 1 ? tipos.first : null;
+    final podeCriar = widget.criarTipo != null;
+    if (tipos.isEmpty) {
+      if (podeCriar) await _criarTipo();
+      return;
+    }
+    TipoCaixa? t = tipos.length == 1 && !podeCriar ? tipos.first : null;
     if (t == null) {
+      var criar = false;
       t = await showDialog<TipoCaixa>(
         context: context,
         builder: (ctx) => SimpleDialog(
@@ -175,18 +205,79 @@ class _TelaVolumesState extends State<TelaVolumes> {
                 onPressed: () => Navigator.of(ctx).pop(x),
                 child: Text('${x.nome} (cabem ${x.capacidade})'),
               ),
+            if (podeCriar)
+              SimpleDialogOption(
+                onPressed: () {
+                  criar = true;
+                  Navigator.of(ctx).pop();
+                },
+                child: const Row(
+                  children: [
+                    Icon(Icons.add, size: 20),
+                    SizedBox(width: MdSpace.sm),
+                    Text('Criar outro tipo de caixa'),
+                  ],
+                ),
+              ),
           ],
         ),
       );
-      if (t == null || !mounted) return;
+      if (!mounted) return;
+      if (criar) return _criarTipo();
+      if (t == null) return;
     }
+    setState(() => _vols.insert(_fimDasCaixas, _Vol(true, t!.nome, [])));
+  }
+
+  /// Cria um tipo de caixa sem sair do pedido. Os produtos marcados que estão
+  /// nos avulsos já vão para as caixas novas (as cheias; a sobra fica avulsa).
+  /// Sem nada para encaixotar, entra uma caixa vazia do tipo criado.
+  Future<void> _criarTipo() async {
+    TipoCaixa? criado;
+    final d = await mostrarFormularioTipoCaixa(
+      context,
+      produtos: _semTipo,
+      salvar: (d) async => criado = await widget.criarTipo!(d),
+    );
+    final t = criado;
+    if (d == null || t == null || !mounted) return;
+    final marcados = {for (final n in d.produtos) chaveNome(n)};
     setState(() {
-      // Caixas ficam antes dos avulsos.
-      var pos = _vols.length;
-      while (pos > 0 && !_vols[pos - 1].caixa) {
-        pos--;
+      _tipos[t.nome] = t;
+      _semTipo.removeWhere((n) => marcados.contains(chaveNome(n)));
+
+      final avulsos = _vols.where((v) => !v.caixa).firstOrNull;
+      final novas = avulsos == null
+          ? const <Volume>[]
+          : sugerirVolumes([
+              for (final l in avulsos.linhas)
+                if (marcados.contains(chaveNome(l.nome)))
+                  PedidoItem(nome: l.nome, preco: 0, quantidade: l.quantidade)
+            ], {
+              for (final m in marcados) m: t
+            }).volumes.where((v) => v.caixa).toList();
+      if (novas.isEmpty) {
+        _vols.insert(_fimDasCaixas, _Vol(true, t.nome, []));
+        return;
       }
-      _vols.insert(pos, _Vol(true, t!.nome, []));
+      for (final v in novas) {
+        for (final i in v.itens) {
+          final l = avulsos!.linhas
+              .firstWhere((l) => l.nome.trim() == i.nome.trim());
+          l.quantidade -= i.quantidade;
+          l.ctrl.text = '${l.quantidade}';
+        }
+      }
+      final vazias = avulsos!.linhas
+          .where((l) =>
+              l.quantidade <= 0 && marcados.contains(chaveNome(l.nome)))
+          .toList();
+      for (final l in vazias) {
+        avulsos.linhas.remove(l);
+        _lixo.add(l.ctrl);
+      }
+      _vols.insertAll(_fimDasCaixas, [for (final v in novas) _Vol.de(v)]);
+      if (avulsos.linhas.isEmpty) _vols.remove(avulsos);
     });
   }
 
@@ -259,7 +350,7 @@ class _TelaVolumesState extends State<TelaVolumes> {
               '${rotuloVolume(atual, pos[i]!)}: ${l.nome.trim()} precisa de quantidade maior que zero',
     ];
     final erros = [...conferencia, ...invalidas];
-    final avisos = avisosCapacidade(atual, widget.tiposPorNome);
+    final avisos = avisosCapacidade(atual, _tipos);
     final editavel = !widget.somenteLeitura && !_solto;
     final numero = (widget.pedido.numero ?? '').trim().isNotEmpty
         ? widget.pedido.numero!.trim()
@@ -344,7 +435,10 @@ class _TelaVolumesState extends State<TelaVolumes> {
                       runSpacing: MdSpace.sm,
                       children: [
                         OutlinedButton.icon(
-                          onPressed: _tiposAtivos.isEmpty ? null : _novaCaixa,
+                          onPressed:
+                              _tiposAtivos.isEmpty && widget.criarTipo == null
+                                  ? null
+                                  : _novaCaixa,
                           icon: const Icon(Icons.add_box_outlined),
                           label: const Text('Nova caixa'),
                         ),

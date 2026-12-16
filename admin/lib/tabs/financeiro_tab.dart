@@ -2,8 +2,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:milkdim_ui/milkdim_ui.dart';
-import 'package:pdf/pdf.dart';
-import 'package:printing/printing.dart';
 
 import '../financeiro/abas/aba_ano.dart';
 import '../financeiro/abas/aba_resumo.dart';
@@ -13,16 +11,18 @@ import '../financeiro/dialogo_categorias.dart';
 import '../financeiro/dialogo_saida.dart';
 import '../financeiro/modelos_financeiro.dart';
 import '../financeiro/painel_financeiro.dart';
+import '../financeiro/planilha_mes.dart';
 import '../financeiro/relatorio_mes.dart';
 import '../financeiro/resumo_financeiro.dart';
 import '../models/pedido.dart';
 import '../services/financeiro_service.dart';
+import '../services/salvar_arquivo.dart';
 import '../services/supabase_service.dart';
 
 String _dataBr(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-/// Financeiro: resumo do mês (vendas, saídas, resultado), quadros por
+/// Financeiro: resumo do mês (vendas, gastos, resultado), quadros por
 /// vendedor/produto/categoria, "A receber" (só no mês atual) e as saídas.
 class FinanceiroTab extends StatefulWidget {
   /// Nulo usa o [FinanceiroService].
@@ -35,16 +35,16 @@ class FinanceiroTab extends StatefulWidget {
   /// o mês é recarregado. Nulo: só carrega ao montar.
   final ValueListenable<bool>? aberta;
 
-  /// Entrega o PDF do relatório (bytes e nome do arquivo). Nulo abre o
-  /// diálogo de impressão do sistema.
-  final Future<void> Function(Uint8List pdf, String nome)? imprimirRelatorio;
+  /// Entrega o PDF ou a planilha (bytes e nome do arquivo). Nulo salva em
+  /// Downloads e abre.
+  final SalvarArquivo? salvarArquivo;
 
   const FinanceiroTab({
     super.key,
     this.fonte,
     this.agora,
     this.aberta,
-    this.imprimirRelatorio,
+    this.salvarArquivo,
   });
 
   @override
@@ -216,23 +216,23 @@ class _FinanceiroTabState extends State<FinanceiroTab>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<void> _imprimirPadrao(Uint8List pdf, String nome) =>
-      Printing.layoutPdf(
-        name: nome,
-        format: PdfPageFormat.a4,
-        onLayout: (_) async => pdf,
-      );
-
-  /// Monta o PDF do mês na tela e o entrega à impressão. A trava impede dois
-  /// cliques seguidos.
-  Future<void> _gerarRelatorio() async {
+  /// Monta o PDF (ou a planilha) do mês na tela, salva e abre. A trava impede
+  /// dois cliques seguidos.
+  Future<void> _gerarRelatorio({bool excel = false}) async {
     final resumo = _resumo;
     if (_gerandoRelatorio || _carregando || _erro != null || resumo == null) {
       return;
     }
-    // O mês pode mudar enquanto o PDF é gerado: tudo vem do que estava na tela.
+    // O mês pode mudar enquanto o arquivo é gerado: tudo vem do que estava na
+    // tela.
     final ano = _ano, mes = _mes;
     setState(() => _gerandoRelatorio = true);
+    void avisar(String texto) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(texto)));
+    }
+
     try {
       final r = montarRelatorio(
         ano: ano,
@@ -244,15 +244,18 @@ class _FinanceiroTabState extends State<FinanceiroTab>
         saidas: _saidas,
         nomesCategorias: _nomes,
         entregues: _entregues,
+        serie: _serie,
+        clientes: _clientes,
       );
-      final pdf = await pdfDoRelatorio(r);
-      await (widget.imprimirRelatorio ?? _imprimirPadrao)(
-          pdf, nomeArquivoRelatorio(ano, mes));
+      final bytes =
+          excel ? await planilhaDoRelatorio(r) : await pdfDoRelatorio(r);
+      final onde = await (widget.salvarArquivo ?? salvarEAbrir)(
+          bytes, nomeArquivoRelatorio(ano, mes, extensao: excel ? 'xlsx' : 'pdf'));
+      if (onde != null) avisar('Salvo em $onde');
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Não foi possível gerar o relatório.')));
-      }
+      avisar(excel
+          ? 'Não foi possível gerar a planilha.'
+          : 'Não foi possível gerar o relatório.');
     } finally {
       if (mounted) setState(() => _gerandoRelatorio = false);
     }
@@ -275,6 +278,10 @@ class _FinanceiroTabState extends State<FinanceiroTab>
       categorias: cats,
       editar: editar,
       hoje: DateTime(n.year, n.month, n.day),
+      criarCategoria: (nome) async {
+        await _fonte.criarCategoria(nome);
+        return _fonte.categorias();
+      },
     );
     if (s == null) return;
     try {
@@ -289,10 +296,10 @@ class _FinanceiroTabState extends State<FinanceiroTab>
     }
     if (!mounted) return;
     var msg = editar == null
-        ? 'Saída lançada em ${_dataBr(s.data)}.'
-        : 'Saída alterada.';
+        ? 'Gasto lançado em ${_dataBr(s.data)}.'
+        : 'Gasto alterado.';
     if (s.data.year != _ano || s.data.month != _mes) {
-      msg += ' Ela aparece em ${nomesMeses[s.data.month - 1]} ${s.data.year}.';
+      msg += ' Ele aparece em ${nomesMeses[s.data.month - 1]} ${s.data.year}.';
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     await _carregar();
@@ -302,7 +309,7 @@ class _FinanceiroTabState extends State<FinanceiroTab>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Apagar esta saída?'),
+        title: const Text('Apagar este gasto?'),
         content: Text(
             '${_nomes[s.categoriaId] ?? 'Sem categoria'} · ${_dataBr(s.data)} · ${fmtCentavos(s.valorCentavos)}'),
         actions: [
@@ -364,14 +371,22 @@ class _FinanceiroTabState extends State<FinanceiroTab>
         ),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: MdSpace.xs,
+          spacing: MdSpace.sm,
+          runSpacing: MdSpace.xs,
           children: [
             OutlinedButton.icon(
               onPressed: (_carregando || _erro != null || _gerandoRelatorio)
                   ? null
                   : _gerarRelatorio,
               icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text('Relatório (PDF)'),
+              label: const Text('PDF'),
+            ),
+            OutlinedButton.icon(
+              onPressed: (_carregando || _erro != null || _gerandoRelatorio)
+                  ? null
+                  : () => _gerarRelatorio(excel: true),
+              icon: const Icon(Icons.table_chart_outlined),
+              label: const Text('Excel'),
             ),
             IconButton(
               tooltip: 'Atualizar',
@@ -434,7 +449,7 @@ class _FinanceiroTabState extends State<FinanceiroTab>
             tabs: const [
               Tab(text: 'Resumo'),
               Tab(text: 'Vendas'),
-              Tab(text: 'Saídas'),
+              Tab(text: 'Gastos'),
               Tab(text: 'Ano'),
             ],
           ),
