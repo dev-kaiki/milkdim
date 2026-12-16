@@ -22,7 +22,7 @@ import '../services/supabase_service.dart';
 String _dataBr(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-/// Financeiro: resumo do mês (vendas, saídas, resultado), quadros por
+/// Financeiro: resumo do mês (vendas, gastos, resultado), quadros por
 /// vendedor/produto/categoria, "A receber" (só no mês atual) e as saídas.
 class FinanceiroTab extends StatefulWidget {
   /// Nulo usa o [FinanceiroService].
@@ -275,6 +275,10 @@ class _FinanceiroTabState extends State<FinanceiroTab>
       categorias: cats,
       editar: editar,
       hoje: DateTime(n.year, n.month, n.day),
+      criarCategoria: (nome) async {
+        await _fonte.criarCategoria(nome);
+        return _fonte.categorias();
+      },
     );
     if (s == null) return;
     try {
@@ -289,10 +293,10 @@ class _FinanceiroTabState extends State<FinanceiroTab>
     }
     if (!mounted) return;
     var msg = editar == null
-        ? 'Saída lançada em ${_dataBr(s.data)}.'
-        : 'Saída alterada.';
+        ? 'Gasto lançado em ${_dataBr(s.data)}.'
+        : 'Gasto alterado.';
     if (s.data.year != _ano || s.data.month != _mes) {
-      msg += ' Ela aparece em ${nomesMeses[s.data.month - 1]} ${s.data.year}.';
+      msg += ' Ele aparece em ${nomesMeses[s.data.month - 1]} ${s.data.year}.';
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     await _carregar();
@@ -302,7 +306,7 @@ class _FinanceiroTabState extends State<FinanceiroTab>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Apagar esta saída?'),
+        title: const Text('Apagar este gasto?'),
         content: Text(
             '${_nomes[s.categoriaId] ?? 'Sem categoria'} · ${_dataBr(s.data)} · ${fmtCentavos(s.valorCentavos)}'),
         actions: [
@@ -434,7 +438,7 @@ class _FinanceiroTabState extends State<FinanceiroTab>
             tabs: const [
               Tab(text: 'Resumo'),
               Tab(text: 'Vendas'),
-              Tab(text: 'Saídas'),
+              Tab(text: 'Gastos'),
               Tab(text: 'Ano'),
             ],
           ),

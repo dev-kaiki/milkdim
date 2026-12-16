@@ -52,6 +52,7 @@ Future<_Host> _abrir(
   Pedido p,
   FonteCaixasFalsa fonte, {
   Size tamanho = const Size(1000, 2400),
+  List<Produto>? produtos,
 }) async {
   tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1;
@@ -68,7 +69,7 @@ Future<_Host> _abrir(
                 ctx,
                 p,
                 fonte: fonte,
-                produtos: _produtos,
+                produtos: produtos ?? _produtos,
                 marcar: (id, bruto) async => h.marcadas.add(id),
                 enviar: (Uint8List pdf, TamanhoEtiqueta t) async {
                   h.envios.add(pdf);
@@ -351,6 +352,8 @@ void main() {
     expect(_imprimir(tester).onPressed, isNull);
     await tester.tap(find.text('Nova caixa'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Copo (cabem 20)'));
+    await tester.pumpAndSettle();
     expect(find.text('Caixa 2/3 · Copo'), findsOneWidget);
     expect(find.textContaining('Caixa 2/3 · Copo está vazia'), findsOneWidget);
     await tester.tap(find.text('Adicionar produto').at(1));
@@ -369,6 +372,8 @@ void main() {
     final fonte = _fonte0();
     final h = await _abrir(tester, _pedido(), fonte);
     await tester.tap(find.text('Nova caixa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copo (cabem 20)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Adicionar produto').at(2));
     await tester.pumpAndSettle();
@@ -506,5 +511,139 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Imprimir'), findsOneWidget);
     expect(find.text('Cancelar'), findsOneWidget);
+  });
+
+  group('criar tipo de caixa sem sair do pedido', () {
+    Pedido pedido() => const Pedido(
+          id: 9,
+          numero: '9',
+          status: 'pronto',
+          total: 10,
+          clienteNome: 'Cliente Teste',
+          alteradoEmBruto: '2026-11-24T10:00:00+00:00',
+          codigoQr: '11111111-1111-1111-1111-111111111111',
+          itens: [
+            PedidoItem(nome: 'Pudim X', preco: 1, quantidade: 14),
+            PedidoItem(nome: 'Geladinho', preco: 1, quantidade: 5),
+            PedidoItem(nome: 'Sem cadastro', preco: 1, quantidade: 1),
+          ],
+        );
+    final produtos = [
+      const Produto(id: 31, nome: 'Pudim X', preco: 1, ativo: true),
+      const Produto(id: 32, nome: 'Geladinho', preco: 1, ativo: true),
+    ];
+
+    Future<void> abrirFormulario(WidgetTester tester) async {
+      await tester.tap(find.text('Nova caixa'));
+      await tester.pumpAndSettle();
+      if (find.text('Criar outro tipo de caixa').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Criar outro tipo de caixa'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Novo tipo de caixa'), findsOneWidget);
+    }
+
+    Future<void> preencher(WidgetTester tester, String nome, String cabem,
+        {String? produto}) async {
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Nome da caixa *'), nome);
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Quantos produtos cabem *'),
+          cabem);
+      if (produto != null) {
+        await tester.tap(find.widgetWithText(CheckboxListTile, produto));
+        await tester.pump();
+      }
+      await tester.tap(find.text('Salvar'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('produto marcado já vai para as caixas novas e fica ligado',
+        (tester) async {
+      final fonte = _fonte0();
+      final h = await _abrir(tester, pedido(), fonte, produtos: produtos);
+      await abrirFormulario(tester);
+      // Só oferece produto cadastrado e ainda sem caixa.
+      expect(find.byType(CheckboxListTile), findsNWidgets(2));
+      await preencher(tester, 'Pudim grande', '6', produto: 'Pudim X');
+
+      expect(fonte.criados.single.nome, 'Pudim grande');
+      expect(fonte.criados.single.capacidade, 6);
+      expect(fonte.ligados, [(31, 100)]);
+      expect(find.text('Caixa 1/3 · Pudim grande'), findsOneWidget);
+      expect(find.text('Caixa 2/3 · Pudim grande'), findsOneWidget);
+      expect(find.text('Avulsos 3/3'), findsOneWidget);
+      expect(find.textContaining('faltam'), findsNothing);
+      expect(find.textContaining('sobram'), findsNothing);
+
+      await tester.tap(find.text('Imprimir'));
+      await _esperar(tester, () => h.envios.isNotEmpty);
+      final v = fonte.gravados.single.volumes;
+      expect(v.map((x) => x.itens.map((i) => (i.nome, i.quantidade)).toList()), [
+        [('Pudim X', 6)],
+        [('Pudim X', 6)],
+        [('Pudim X', 2), ('Geladinho', 5), ('Sem cadastro', 1)],
+      ]);
+    });
+
+    testWidgets('sem produto marcado entra uma caixa vazia do tipo novo',
+        (tester) async {
+      final fonte = _fonte0();
+      await _abrir(tester, pedido(), fonte, produtos: produtos);
+      await abrirFormulario(tester);
+      await preencher(tester, 'Isopor', '30');
+      expect(fonte.ligados, isEmpty);
+      expect(find.text('Caixa 1/2 · Isopor'), findsOneWidget);
+      expect(find.text('Caixa 1/2 · Isopor está vazia'), findsOneWidget);
+      // O tipo novo passa a ser oferecido.
+      await tester.tap(find.text('Nova caixa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Isopor (cabem 30)'), findsOneWidget);
+    });
+
+    testWidgets('sem nenhum tipo cadastrado, Nova caixa abre direto o formulário',
+        (tester) async {
+      final fonte = FonteCaixasFalsa();
+      await _abrir(tester, pedido(), fonte, produtos: produtos);
+      await abrirFormulario(tester);
+      await preencher(tester, 'Geladinhos', '5', produto: 'Geladinho');
+      expect(find.text('Caixa 1/2 · Geladinhos'), findsOneWidget);
+      expect(_imprimir(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('nome repetido mostra o erro e deixa corrigir', (tester) async {
+      final fonte = _fonte0()
+        ..falhaCriar = RepoFailure('Já existe um tipo de caixa com esse nome.');
+      await _abrir(tester, pedido(), fonte, produtos: produtos);
+      await abrirFormulario(tester);
+      await preencher(tester, 'Copo', '20');
+      expect(find.text('Já existe um tipo de caixa com esse nome.'),
+          findsOneWidget);
+      expect(find.text('Novo tipo de caixa'), findsOneWidget);
+      fonte.falhaCriar = null;
+      await preencher(tester, 'Copo 2', '20');
+      expect(find.text('Novo tipo de caixa'), findsNothing);
+      expect(fonte.criados.single.nome, 'Copo 2');
+    });
+
+    testWidgets('se a ligação com o produto falhar, a caixa vale e avisa',
+        (tester) async {
+      final fonte = _fonte0()..falhaLigar = RepoFailure('sem rede');
+      await _abrir(tester, pedido(), fonte, produtos: produtos);
+      await abrirFormulario(tester);
+      await preencher(tester, 'Pudim grande', '7', produto: 'Pudim X');
+      expect(find.textContaining('não ficou ligado'), findsOneWidget);
+      expect(find.text('Caixa 1/3 · Pudim grande'), findsOneWidget);
+    });
+
+    testWidgets('cancelar não muda nada', (tester) async {
+      final fonte = _fonte0();
+      await _abrir(tester, pedido(), fonte, produtos: produtos);
+      await abrirFormulario(tester);
+      await tester.tap(find.text('Cancelar').last);
+      await tester.pumpAndSettle();
+      expect(fonte.criados, isEmpty);
+      expect(find.text('Avulsos 1/1'), findsOneWidget);
+    });
   });
 }

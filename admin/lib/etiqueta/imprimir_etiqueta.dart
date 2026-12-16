@@ -11,6 +11,7 @@ import '../models/produto.dart';
 import '../services/caixas_service.dart';
 import '../services/supabase_service.dart';
 import '../widgets/lista_adaptavel.dart';
+import 'dialogo_tipos_caixa.dart' show DadosTipoCaixa;
 import 'etiqueta_pdf.dart';
 import 'tamanho_etiqueta.dart';
 import 'tela_volumes.dart';
@@ -186,6 +187,35 @@ Future<bool> imprimirEtiquetasDoPedido(
   );
 }
 
+/// Cria o tipo de caixa e liga a ele os produtos marcados, para os próximos
+/// pedidos já saírem com a caixa certa. Se só a ligação falhar, a caixa criada
+/// vale e um aviso manda ligar pela aba Produtos.
+Future<TipoCaixa> _criarTipoELigar(BuildContext context, FonteCaixas fonte,
+    List<Produto> produtos, DadosTipoCaixa d) async {
+  await fonte.criarTipo(d.nome, d.capacidade, d.misturaSabores);
+  final tipo = (await fonte.tiposCaixa())
+      .where((t) => chaveNome(t.nome) == chaveNome(d.nome))
+      .firstOrNull;
+  if (tipo == null) throw RepoFailure('A caixa foi criada, mas não apareceu.');
+  final nomes = {for (final n in d.produtos) chaveNome(n)};
+  try {
+    for (final p in produtos) {
+      if (nomes.contains(chaveNome(p.nome))) {
+        await fonte.definirTipoDoProduto(p.id, tipo.id);
+      }
+    }
+  } catch (_) {
+    if (context.mounted) {
+      showMdSnack(
+          context,
+          'Caixa criada, mas o produto não ficou ligado a ela. Ligue na aba '
+          'Produtos.',
+          tipo: MdTipo.atencao);
+    }
+  }
+  return tipo;
+}
+
 /// Fluxo por caixa: monta/confere os volumes na tela, salva (pedido não
 /// finalizado), imprime uma etiqueta por volume num único PDF e pergunta se
 /// saíram certas. Só o "Sim" chama [marcar]. Devolve true se marcou.
@@ -249,6 +279,16 @@ Future<bool> imprimirEtiquetasComVolumes(
     avisos: avisos,
     somenteLeitura: finalizado,
     sugestao: sugestao,
+    criarTipo: finalizado
+        ? null
+        : (d) => _criarTipoELigar(context, fonte, produtos, d),
+    produtosSemTipo: [
+      for (final nome in {for (final i in p.itens) i.nome.trim()})
+        // Só produto cadastrado pode ser ligado a um tipo.
+        if (porProduto.containsKey(chaveNome(nome)) &&
+            porProduto[chaveNome(nome)] == null)
+          nome
+    ],
   );
   if (volumes == null || !context.mounted) return false;
 

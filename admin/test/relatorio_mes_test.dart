@@ -83,7 +83,7 @@ void main() {
       ),
     );
     expect(r.resumo.map((l) => l.rotulo).toList(),
-        ['Vendas', 'Pedidos entregues', 'Saídas', 'Resultado', 'Margem']);
+        ['Vendas', 'Pedidos entregues', 'Gastos', 'Resultado', 'Margem']);
     expect(r.resumo[0].valor, 'R\$ 150,00');
     expect(r.resumo[0].variacao, '+12%');
     expect(r.resumo[1].valor, '2');

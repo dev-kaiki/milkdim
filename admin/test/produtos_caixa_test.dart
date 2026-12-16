@@ -113,6 +113,27 @@ void main() {
     expect(f.defs, [(42, 7)]);
   });
 
+  testWidgets('Nova caixa no cadastro do produto cria e já escolhe',
+      (tester) async {
+    final f = _Fonte([_copo]);
+    await _abrir(tester, f, [_p(1, 'Pudim')]);
+    await tester.tap(find.text('Pudim'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nova caixa'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nome da caixa *'), 'Pudim grande');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Quantos produtos cabem *'), '6');
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+    expect(f.criados, [('Pudim grande', 6, true)]);
+    expect(find.text('Pudim grande (6)'), findsOneWidget);
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(f.defs, [(1, 50)]);
+  });
+
   testWidgets('Sem caixa (avulso) grava null', (tester) async {
     final f = _Fonte([_copo]);
     await _abrir(tester, f, [_p(1, 'Copo leite', tipo: 7)]);
@@ -163,16 +184,16 @@ void main() {
     expect(find.text('Velho (desativado)'), findsOneWidget);
     await tester.tap(find.text('Novo tipo'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nome *'), ' Grande ');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nome da caixa *'), ' Grande ');
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Capacidade (unidades) *'), '0');
+        find.widgetWithText(TextFormField, 'Quantos produtos cabem *'), '0');
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
-    expect(find.text('Capacidade inválida.'), findsOneWidget);
+    expect(find.text('Informe um número maior que zero.'), findsOneWidget);
     expect(f.criados, isEmpty);
 
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Capacidade (unidades) *'), '12');
+        find.widgetWithText(TextFormField, 'Quantos produtos cabem *'), '12');
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     expect(f.criados, [('Grande', 12, true)]);
@@ -186,9 +207,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Novo tipo'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nome *'), 'Copo');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nome da caixa *'), 'Copo');
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Capacidade (unidades) *'), '20');
+        find.widgetWithText(TextFormField, 'Quantos produtos cabem *'), '20');
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     expect(find.text('Já existe um tipo de caixa com esse nome.'), findsOneWidget);
@@ -203,9 +224,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Novo tipo'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nome *'), 'Grande');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nome da caixa *'), 'Grande');
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Capacidade (unidades) *'), '12');
+        find.widgetWithText(TextFormField, 'Quantos produtos cabem *'), '12');
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Fechar'));

@@ -38,21 +38,22 @@ class AbaSaidas extends StatelessWidget {
         Wrap(
           alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: MdSpace.xs,
+          spacing: MdSpace.sm,
+          runSpacing: MdSpace.sm,
           children: [
-            IconButton(
-              tooltip: 'Categorias',
+            OutlinedButton.icon(
               onPressed: onCategorias,
               icon: const Icon(Icons.category_outlined),
+              label: const Text('Categorias'),
             ),
             FilledButton.icon(
               onPressed: onLancar,
               icon: const Icon(Icons.add),
-              label: const Text('Lançar saída'),
+              label: const Text('Lançar gasto'),
             ),
           ],
         ),
-        const MdSectionHeader(titulo: 'Saídas por categoria'),
+        const MdSectionHeader(titulo: 'Gastos por categoria'),
         if (resumo.porCategoria.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: MdSpace.sm),
@@ -66,11 +67,11 @@ class AbaSaidas extends StatelessWidget {
             totalCentavos: resumo.saidasCentavos,
           ),
         const SizedBox(height: MdSpace.lg),
-        const MdSectionHeader(titulo: 'Saídas do mês'),
+        const MdSectionHeader(titulo: 'Gastos do mês'),
         if (saidasDoMes.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: MdSpace.sm),
-            child: Text('Nenhuma saída lançada neste mês.',
+            child: Text('Nenhum gasto lançado neste mês.',
                 style: tt.bodyMedium!.copyWith(color: MdColors.textMuted)),
           )
         else
@@ -109,7 +110,7 @@ class AbaSaidas extends StatelessWidget {
                           Text(fmtCentavos(saidasDoMes[i].valorCentavos),
                               style: tt.bodyLarge),
                           IconButton(
-                            tooltip: 'Apagar saída',
+                            tooltip: 'Apagar gasto',
                             onPressed: () => onApagar(saidasDoMes[i]),
                             icon: const Icon(Icons.delete_outline),
                           ),

@@ -47,7 +47,7 @@ void main() {
       expect(find.byType(LineChart), findsOneWidget);
       expect(find.byType(BarChart), findsOneWidget);
       expect(find.text('Vendas'), findsOneWidget);
-      expect(find.text('Saídas'), findsOneWidget);
+      expect(find.text('Gastos'), findsOneWidget);
     });
   }
 

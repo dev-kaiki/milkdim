@@ -173,7 +173,7 @@ class BarrasVendasSaidas extends StatelessWidget {
         Row(children: [
           _legenda(context, _corMarca, 'Vendas'),
           const SizedBox(width: MdSpace.md),
-          _legenda(context, _corSaidas, 'Saídas'),
+          _legenda(context, _corSaidas, 'Gastos'),
         ]),
         const SizedBox(height: MdSpace.md),
         SizedBox(
@@ -188,7 +188,7 @@ class BarrasVendasSaidas extends StatelessWidget {
               barTouchData: BarTouchData(
                 touchTooltipData: BarTouchTooltipData(
                   getTooltipItem: (group, gi, rod, ri) => BarTooltipItem(
-                    '${_rotuloMes(serie, group.x)}\n${ri == 0 ? 'Vendas' : 'Saídas'}: ${_reais(rod.toY)}',
+                    '${_rotuloMes(serie, group.x)}\n${ri == 0 ? 'Vendas' : 'Gastos'}: ${_reais(rod.toY)}',
                     const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ),

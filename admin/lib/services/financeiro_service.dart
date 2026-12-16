@@ -26,7 +26,7 @@ String mensagemErroFinanceiro(String? code) {
     case '23505':
       return 'Já existe uma categoria com esse nome.';
     case '23503':
-      return 'Essa categoria tem saídas; desative em vez de apagar.';
+      return 'Essa categoria tem gastos; desative em vez de apagar.';
     case '42501':
       return 'Sem permissão para essa ação.';
     default:
@@ -106,7 +106,7 @@ class FinanceiroService implements FonteFinanceiro {
   @override
   Future<List<Saida>> saidasEntre(DateTime inicioLocal, DateTime fimLocal) {
     final f = filtroSaidas(inicioLocal, fimLocal);
-    return _run('buscar saídas', () async {
+    return _run('buscar gastos', () async {
       final out = <Saida>[];
       var i = 0;
       while (true) {
@@ -139,17 +139,17 @@ class FinanceiroService implements FonteFinanceiro {
       });
 
   @override
-  Future<void> inserirSaida(Saida s) => _run('lançar saída', () async {
+  Future<void> inserirSaida(Saida s) => _run('lançar gasto', () async {
         await _sb.from('saidas').insert(s.toGravar());
       });
 
   @override
-  Future<void> alterarSaida(Saida s) => _run('alterar saída', () async {
+  Future<void> alterarSaida(Saida s) => _run('alterar gasto', () async {
         await _sb.from('saidas').update(s.toGravar()).eq('id', s.id!);
       });
 
   @override
-  Future<void> apagarSaida(int id) => _run('apagar saída', () async {
+  Future<void> apagarSaida(int id) => _run('apagar gasto', () async {
         await _sb.from('saidas').delete().eq('id', id);
       });
 

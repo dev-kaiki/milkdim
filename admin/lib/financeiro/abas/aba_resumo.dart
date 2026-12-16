@@ -127,7 +127,7 @@ class AbaResumo extends StatelessWidget {
                 extra:
                     '${r.pedidos} ${r.pedidos == 1 ? 'pedido' : 'pedidos'} · ticket médio $ticket',
                 variacao: comparacao.vendas),
-            _numero(context, 'Saídas', fmtCentavos(r.saidasCentavos),
+            _numero(context, 'Gastos', fmtCentavos(r.saidasCentavos),
                 variacao: comparacao.saidas),
             _numero(context, 'Resultado do mês',
                 fmtCentavos(r.resultadoCentavos),
@@ -165,7 +165,7 @@ class AbaResumo extends StatelessWidget {
                 gasto?.rotulo,
                 gasto == null
                     ? null
-                    : pctTxt(gasto.centavos, r.saidasCentavos, 'das saídas')),
+                    : pctTxt(gasto.centavos, r.saidasCentavos, 'dos gastos')),
           ], l),
           if (mesAtual) ...[
             sep,
