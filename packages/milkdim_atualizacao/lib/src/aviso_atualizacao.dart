@@ -133,11 +133,32 @@ class _JanelaAtualizacao extends StatefulWidget {
   State<_JanelaAtualizacao> createState() => _JanelaAtualizacaoState();
 }
 
-class _JanelaAtualizacaoState extends State<_JanelaAtualizacao> {
+class _JanelaAtualizacaoState extends State<_JanelaAtualizacao>
+    with WidgetsBindingObserver {
   _Etapa _etapa = _Etapa.convite;
   double _progresso = 0;
   String _erro = '';
   File? _arquivo;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Voltou da tela de permissão do Android: se permitiu, segue sozinho.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed && _etapa == _Etapa.permissao) {
+      _instalar();
+    }
+  }
 
   void _falhar(Object e) {
     if (!mounted) return;
@@ -214,10 +235,13 @@ class _JanelaAtualizacaoState extends State<_JanelaAtualizacao> {
             Text('Falta uma permissão, só desta vez.'),
             SizedBox(height: MdSpace.sm),
             Text('Toque em "Permitir", ligue a opção de instalar por este '
-                'aplicativo e volte aqui para tocar em "Instalar".'),
+                'aplicativo e volte para cá.'),
           ],
         _Etapa.instalando => const [
             Text('Confirme a instalação na tela que abriu.'),
+            SizedBox(height: MdSpace.sm),
+            Text('Se o Google oferecer uma verificação de segurança, aceite. '
+                'Se deu erro, toque em "Tentar de novo".'),
           ],
         _Etapa.falhou => [
             Text(_erro, style: const TextStyle(color: MdColors.danger)),
@@ -235,12 +259,12 @@ class _JanelaAtualizacaoState extends State<_JanelaAtualizacao> {
         ],
       _Etapa.baixando => const [],
       _Etapa.permissao => [
-          TextButton(onPressed: _permitir, child: const Text('Permitir')),
-          FilledButton(onPressed: _instalar, child: const Text('Instalar')),
+          TextButton(onPressed: fechar, child: const Text('Agora não')),
+          FilledButton(onPressed: _permitir, child: const Text('Permitir')),
         ],
       _Etapa.instalando => [
           TextButton(onPressed: fechar, child: const Text('Fechar')),
-          FilledButton(onPressed: _instalar, child: const Text('Abrir de novo')),
+          FilledButton(onPressed: _instalar, child: const Text('Tentar de novo')),
         ],
       // Mesmo obrigatória, uma falha não pode parar o trabalho da pessoa.
       _Etapa.falhou => [
@@ -257,6 +281,7 @@ class _JanelaAtualizacaoState extends State<_JanelaAtualizacao> {
     final tt = Theme.of(context).textTheme;
     return PopScope(
       canPop: _etapa == _Etapa.falhou ||
+          _etapa == _Etapa.permissao ||
           _etapa == _Etapa.instalando ||
           (_etapa == _Etapa.convite && !widget.v.obrigatoria),
       child: AlertDialog(

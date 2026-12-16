@@ -143,6 +143,16 @@ void main() {
       }
     });
 
+    test('arquivoConfere só aceita o arquivo idêntico', () async {
+      final f = File('${dir.path}/b.apk');
+      final sha = '${sha256.convert(dados)}';
+      expect(await arquivoConfere(f, dados.length, sha), isFalse);
+      f.writeAsBytesSync([...dados]..[7] ^= 1);
+      expect(await arquivoConfere(f, dados.length, sha), isFalse);
+      f.writeAsBytesSync(dados);
+      expect(await arquivoConfere(f, dados.length, sha), isTrue);
+    });
+
     test('resposta de erro não vira arquivo', () async {
       await expectLater(baixar(resposta(dados, status: 404)),
           throwsA(isA<FalhaAtualizacao>()));
@@ -227,9 +237,16 @@ void main() {
       await t.tap(find.text('Atualizar agora'));
       await t.pumpAndSettle();
       expect(f.instaladas, 0);
+      // Voltar sem permitir não instala nem sai da tela.
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(f.instaladas, 0);
+      expect(find.text('Permitir'), findsOneWidget);
       await t.tap(find.text('Permitir'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Instalar'));
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await t.pumpAndSettle();
       expect(f.pedidos, 1);
       expect(f.instaladas, 1);

@@ -146,6 +146,17 @@ Future<File> baixarConferindo({
   return parte.rename(destino.path);
 }
 
+/// Se [arquivo] já é exatamente o que se quer baixar.
+Future<bool> arquivoConfere(File arquivo, int tamanho, String sha) async {
+  try {
+    return arquivo.existsSync() &&
+        arquivo.lengthSync() == tamanho &&
+        '${await sha256.bind(arquivo.openRead()).first}' == sha;
+  } on FileSystemException {
+    return false;
+  }
+}
+
 class _UmDigest implements Sink<Digest> {
   Digest? valor;
   @override
@@ -193,6 +204,15 @@ class AtualizadorSupabase implements Atualizador {
     final temp = await getTemporaryDirectory();
     final pasta =
         Directory('${temp.path}${Platform.pathSeparator}milkdim_atualizacao');
+    final extensao = Platform.isWindows ? 'exe' : 'apk';
+    final destino = File(
+        '${pasta.path}${Platform.pathSeparator}milkdim_${app}_${v.build}.$extensao');
+    // Alguns Androids fecham o app quando a pessoa dá a permissão de instalar:
+    // na volta, usa o que já foi baixado.
+    if (await arquivoConfere(destino, v.tamanho, v.sha256)) {
+      progresso(1);
+      return destino;
+    }
     // Esta pasta é só do atualizador: limpa o que sobrou de antes.
     if (pasta.existsSync()) {
       try {
@@ -202,9 +222,6 @@ class AtualizadorSupabase implements Atualizador {
       }
     }
     pasta.createSync(recursive: true);
-    final extensao = Platform.isWindows ? 'exe' : 'apk';
-    final destino = File(
-        '${pasta.path}${Platform.pathSeparator}milkdim_${app}_${v.build}.$extensao');
     final cliente = http.Client();
     try {
       final url =

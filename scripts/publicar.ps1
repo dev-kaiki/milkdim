@@ -141,7 +141,7 @@ function Publish-App([string]$Nome, [string]$Versao, [int]$Build, $Arquivos) {
                 arquivo = $_.Caminho; tamanho = $_.Tamanho; sha256 = $_.Sha
             } })
     Invoke-Supabase POST '/rest/v1/app_versoes' @{
-        Body        = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $linhas -Depth 3 -AsArray))
+        Body        = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $linhas -Depth 3))
         ContentType = 'application/json; charset=utf-8'
     } @{ Prefer = 'return=minimal' } | Out-Null
 }
@@ -149,7 +149,7 @@ function Publish-App([string]$Nome, [string]$Versao, [int]$Build, $Arquivos) {
 # Guarda os arquivos das duas últimas versões. O histórico fica na tabela.
 function Remove-Antigos([string]$Nome) {
     $v = @(Invoke-Supabase GET "/rest/v1/app_versoes?app=eq.$Nome&select=build,arquivo&order=build.desc" | ForEach-Object { $_ })
-    $manter = @($v.build | Select-Object -Unique -First 2)
+    $manter = @($v.build | Select-Object -Unique | Select-Object -First 2)
     $apagar = @($v | Where-Object { $_.build -notin $manter } | ForEach-Object arquivo)
     if (-not $apagar) { return }
     Invoke-Supabase DELETE "/storage/v1/object/$bucket" @{
