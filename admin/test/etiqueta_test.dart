@@ -171,13 +171,72 @@ void main() {
       ]);
     });
 
+    test('80x50: 8 linhas numa etiqueta só; com rótulo da caixa, 6', () {
+      expect(paginarItens(8, TamanhoEtiqueta.m80x50).length, 1);
+      expect(paginarItens(9, TamanhoEtiqueta.m80x50).length, 2);
+      expect(
+          paginarItens(6, TamanhoEtiqueta.m80x50, comVolume: true).length, 1);
+      expect(
+          paginarItens(7, TamanhoEtiqueta.m80x50, comVolume: true).length, 2);
+    });
+
+    test('paginarLinhas não parte um item entre páginas', () {
+      expect(paginarLinhas([2, 2, 2, 1], 5), [
+        [0, 1],
+        [2, 3]
+      ]);
+      // Item maior que a página ainda sai, sozinho.
+      expect(paginarLinhas([3, 1], 2), [
+        [0],
+        [1]
+      ]);
+      expect(paginarLinhas([], 5), [<int>[]]);
+    });
+
+    test('quebrarEmDuas: entre palavras, no máximo duas linhas', () {
+      double medir(String s) => s.length.toDouble();
+      expect(quebrarEmDuas('Pudim coco', 10, medir), ['Pudim coco']);
+      expect(quebrarEmDuas('Pote tradicional 160g (Revenda)', 17, medir),
+          ['Pote tradicional', '160g (Revenda)']);
+      // Comprido demais: o que sobra fica todo na segunda (que encolhe).
+      expect(quebrarEmDuas('aaaa bbbb cccc dddd eeee', 9, medir),
+          ['aaaa bbbb', 'cccc dddd eeee']);
+      expect(quebrarEmDuas('semespacoalgum', 5, medir), ['semespacoalgum']);
+      expect(quebrarEmDuas('palavracomprida b', 5, medir),
+          ['palavracomprida', 'b']);
+    });
+
+    test('80x50: 4 produtos de nome comprido cabem numa etiqueta', () async {
+      final d = EtiquetaDados(
+        numero: 1,
+        clienteTitulo: 'Cliente Teste',
+        cidade: 'Cidade Teste',
+        vendedor: 'Vendedor Teste',
+        itens: [
+          for (var i = 0; i < 4; i++)
+            (
+              nome: 'Produto tradicional (sabor de teste) 160g (Revenda)',
+              quantidade: 100
+            )
+        ],
+        prontoEm: DateTime(2026, 12, 16, 14, 5),
+        codigoQr: _uuids.first,
+      );
+      final b = await gerarEtiquetaPdf(d, TamanhoEtiqueta.m80x50);
+      expect(
+          RegExp(r'/Type\s*/Page(?![a-z])')
+              .allMatches(String.fromCharCodes(b))
+              .length,
+          1);
+    });
+
     test('paginarItens: sem itens ainda dá uma página', () {
       expect(paginarItens(0, TamanhoEtiqueta.m100x100).length, 1);
     });
   });
 
   group('PDF', () {
-    test('gerarEtiquetaPdf gera PDF não vazio para os três tamanhos', () async {
+    test('gerarEtiquetaPdf gera PDF não vazio para todos os tamanhos', () async {
       for (final t in TamanhoEtiqueta.values) {
         final bytes = await gerarEtiquetaPdf(_dados(), t, logo: _logo());
         expect(bytes, isNotEmpty);
@@ -317,7 +376,7 @@ void main() {
       expect(linhasEntrega(com(cep: '1599')).last, 'CEP 1599');
     });
 
-    test('gera o PDF com o bloco nos três tamanhos, mesmo com endereço longo',
+    test('gera o PDF com o bloco em todos os tamanhos, mesmo com endereço longo',
         () async {
       final d = com(
         endereco:
@@ -329,6 +388,49 @@ void main() {
         final bytes = await gerarEtiquetaPdf(d, t, logo: _logo());
         expect(String.fromCharCodes(bytes.take(4)), '%PDF', reason: t.name);
       }
+    });
+  });
+
+  group('rodapé da etiqueta 80x50', () {
+    EtiquetaDados com(
+            {String endereco = '',
+            String cidade = '',
+            String cep = '',
+            String telefone = ''}) =>
+        EtiquetaDados(
+          numero: 1,
+          clienteTitulo: 'Cliente Teste',
+          cidade: cidade,
+          vendedor: '',
+          itens: const [],
+          prontoEm: null,
+          codigoQr: _uuids.first,
+          endereco: endereco,
+          cep: cep,
+          telefone: telefone,
+        );
+
+    test('endereço em cima; cidade, CEP e telefone embaixo', () {
+      expect(
+          linhasEntregaCompactas(com(
+              endereco: ' Rua de Teste, 123 ',
+              cidade: 'Cidade Teste',
+              cep: '15990000',
+              telefone: '(16) 99999-0000')),
+          [
+            'Rua de Teste, 123',
+            'Cidade Teste · CEP 15990-000 · Tel. (16) 99999-0000',
+          ]);
+    });
+
+    test('sem endereço, a cidade sobe; sem nada, nenhuma linha', () {
+      expect(
+          linhasEntregaCompactas(
+              com(cidade: 'Cidade Teste', telefone: '(16) 99999-0000')),
+          ['Cidade Teste', 'Tel. (16) 99999-0000']);
+      expect(linhasEntregaCompactas(com(telefone: '(16) 99999-0000')),
+          ['Tel. (16) 99999-0000']);
+      expect(linhasEntregaCompactas(com()), isEmpty);
     });
   });
 
@@ -431,16 +533,24 @@ void main() {
   });
 
   group('tamanho da etiqueta', () {
-    test('padrão 100x100 e grava a escolha', () async {
+    test('padrão 80x50 e grava a escolha', () async {
       SharedPreferences.setMockInitialValues({});
-      expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m100x100);
+      expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m80x50);
       await gravarTamanhoEtiqueta(TamanhoEtiqueta.m60x40);
       expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m60x40);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('etiqueta_tamanho'), isNotNull);
     });
 
+    test('quem já escolheu outro tamanho continua com ele', () async {
+      SharedPreferences.setMockInitialValues({'etiqueta_tamanho': 'm100x100'});
+      expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m100x100);
+    });
+
     test('medidas e rótulos', () {
+      expect(TamanhoEtiqueta.m80x50.rotulo, '80 × 50 mm');
+      expect(TamanhoEtiqueta.m80x50.larguraMm, 80);
+      expect(TamanhoEtiqueta.m80x50.alturaMm, 50);
       expect(TamanhoEtiqueta.m100x100.rotulo, '100 × 100 mm');
       expect(TamanhoEtiqueta.m100x150.larguraMm, 100);
       expect(TamanhoEtiqueta.m100x150.alturaMm, 150);

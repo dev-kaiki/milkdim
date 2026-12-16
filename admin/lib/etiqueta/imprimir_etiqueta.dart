@@ -74,7 +74,7 @@ Future<bool> imprimirEtiquetaComConfirmacao(
   try {
     tamanho = await lerTamanhoEtiqueta();
   } catch (_) {
-    tamanho = TamanhoEtiqueta.m100x100;
+    tamanho = tamanhoEtiquetaPadrao;
   }
   final envio = enviar ?? _enviarPadrao;
   while (true) {
@@ -269,7 +269,7 @@ Future<bool> imprimirEtiquetasComVolumes(
   try {
     tamanho = await lerTamanhoEtiqueta();
   } catch (_) {
-    tamanho = TamanhoEtiqueta.m100x100;
+    tamanho = tamanhoEtiquetaPadrao;
   }
   final envio = enviar ?? _enviarPadrao;
   final todas = etiquetasDosVolumes(etiquetaDoPedido(p), volumes);
