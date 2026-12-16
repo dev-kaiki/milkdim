@@ -2,13 +2,16 @@
 #   pwsh admin/windows/instalador/gerar.ps1 -Saida C:\pasta\dos\builds
 param(
     [string]$Versao = (Get-Date -Format 'yyyy-MM-dd'),
-    [Parameter(Mandatory)][string]$Saida
+    # Número da versão publicada. Sem ele, o programa não procura atualização.
+    [int]$Build = 0,
+    [Parameter(Mandatory)][string]$Saida,
+    [string]$Definicoes
 )
 $ErrorActionPreference = 'Stop'
 $admin = (Resolve-Path "$PSScriptRoot\..\..").Path
-$definicoes = Join-Path (Split-Path $admin) 'dart_defines.json'
-if (-not (Test-Path $definicoes)) {
-    throw "Falta $definicoes (veja dart_defines.example.json)."
+if (-not $Definicoes) { $Definicoes = Join-Path (Split-Path $admin) 'dart_defines.json' }
+if (-not (Test-Path $Definicoes)) {
+    throw "Falta $Definicoes (veja dart_defines.example.json)."
 }
 $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
         "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" |
@@ -17,7 +20,12 @@ if (-not $iscc) { throw 'Inno Setup 6 não encontrado.' }
 
 Push-Location $admin
 try {
-    flutter build windows --release "--dart-define-from-file=$definicoes"
+    $extras = if ($Build) {
+        "--build-name=$Versao", "--build-number=$Build",
+        "--dart-define=APP_BUILD=$Build", "--dart-define=APP_VERSAO=$Versao"
+    } else { @() }
+    # Out-Host: a saída da compilação não pode virar resultado deste script.
+    flutter build windows --release "--dart-define-from-file=$Definicoes" @extras | Out-Host
     if ($LASTEXITCODE) { throw 'A compilação falhou.' }
 } finally { Pop-Location }
 

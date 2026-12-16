@@ -2,7 +2,7 @@ name: milkdim_admin
 description: Painel administrativo MilkDim - Flutter + Supabase
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.2.0 <4.0.0"
@@ -17,6 +17,9 @@ dependencies:
   shared_preferences: ^2.2.3
   milkdim_ui:
     path: ../packages/milkdim_ui
+  # Aviso de versão nova, download e instalação
+  milkdim_atualizacao:
+    path: ../packages/milkdim_atualizacao
   pdf: ^3.11.3
   printing: ^5.14.2
   qr: ^3.0.3

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 
+import 'package:milkdim_atualizacao/milkdim_atualizacao.dart';
 import 'package:milkdim_ui/milkdim_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -31,7 +32,10 @@ class HomePage extends StatefulWidget {
   /// Aba aberta ao montar (padrão: Produção).
   final int indiceInicial;
 
-  const HomePage({super.key, this.abasDeTeste, this.indiceInicial = 0});
+  /// Só para testes; sem ele, procura versões no Supabase.
+  final Atualizador? atualizador;
+
+  const HomePage({super.key, this.abasDeTeste, this.indiceInicial = 0, this.atualizador});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -40,6 +44,10 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late int _selectedIndex = widget.indiceInicial;
   bool _loggingOut = false;
+
+  /// Null na captura visual, que não usa o Supabase.
+  late final Atualizador? _atualizador = widget.atualizador ??
+      (widget.abasDeTeste == null ? AtualizadorSupabase('controle') : null);
   DateTime? _lastBackPress;
   StreamSubscription<AuthState>? _authSub;
 
@@ -182,8 +190,17 @@ class _HomePageState extends State<HomePage> {
   // cruza a largura do menu lateral e a árvore de layout muda.
   final GlobalKey _chaveAbas = GlobalKey();
 
-  Widget _conteudo() =>
-      IndexedStack(key: _chaveAbas, index: _selectedIndex, children: _tabs);
+  Widget _conteudo() => Column(
+        key: _chaveAbas,
+        children: [
+          if (_atualizador != null)
+            AvisoAtualizacao(
+              atualizador: _atualizador,
+              margem: const EdgeInsets.fromLTRB(MdSpace.lg, MdSpace.sm, MdSpace.lg, MdSpace.sm),
+            ),
+          Expanded(child: IndexedStack(index: _selectedIndex, children: _tabs)),
+        ],
+      );
 
   Widget _acaoSair({required bool comRotulo}) {
     if (_loggingOut) {
@@ -275,6 +292,15 @@ class _HomePageState extends State<HomePage> {
                       )
                     : const _LogoCompacto(),
               ),
+              trailing: textoVersao.isEmpty
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(top: MdSpace.xl),
+                      child: Text(
+                        estendido ? textoVersao : versaoInstalada,
+                        style: tt.bodySmall!.copyWith(color: MdColors.textMuted),
+                      ),
+                    ),
               destinations: List.generate(
                 _tabs.length,
                 (i) => NavigationRailDestination(

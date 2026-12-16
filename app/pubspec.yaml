@@ -1,7 +1,7 @@
 name: milkdim_app
 description: Aplicativo de pedidos MilkDim Alimentos
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.3.0 <4.0.0"      # estável com Flutter 3.22+
@@ -51,6 +51,9 @@ dependencies:
   # Visual compartilhado (tokens, tema e componentes) com o app de controle
   milkdim_ui:
     path: ../packages/milkdim_ui
+  # Aviso de versão nova, download e instalação
+  milkdim_atualizacao:
+    path: ../packages/milkdim_atualizacao
   mobile_scanner: ^7.5.0
   # Link da etiqueta aberto pela câmera do celular (utils/link_etiqueta.dart)
   app_links: ^3.5.1

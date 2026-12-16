@@ -41,3 +41,12 @@ Name: "{userdesktop}\{#AppNome}"; Filename: "{app}\milkdim_admin.exe"; Tasks: at
 
 [Run]
 Filename: "{app}\milkdim_admin.exe"; Description: "Abrir o {#AppNome}"; Flags: nowait postinstall skipifsilent
+; Na atualização automática o programa se fecha e chama este instalador com
+; /SILENT /REABRIR=1: no fim, abre de novo.
+Filename: "{app}\milkdim_admin.exe"; Flags: nowait skipifnotsilent; Check: Reabrir
+
+[Code]
+function Reabrir: Boolean;
+begin
+  Result := ExpandConstant('{param:REABRIR|0}') = '1';
+end;
