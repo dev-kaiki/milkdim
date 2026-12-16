@@ -3,6 +3,7 @@
 // Sem PIN: só "Sincronizar" e "Cadastrar novo cliente". Cadastro de vendedor e
 // de produto ficam no app de controle.
 import 'package:flutter/material.dart';
+import 'package:milkdim_atualizacao/milkdim_atualizacao.dart';
 import 'package:milkdim_ui/milkdim_ui.dart';
 import 'novo_cliente_page.dart';
 import '../utils/supabase_helper.dart';
@@ -98,6 +99,15 @@ class _ConfiguracoesPageState extends State<ConfiguracoesPage> {
                     trailing: const Icon(Icons.chevron_right),
                   ),
                 ),
+                if (textoVersao.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: MdSpace.xl),
+                    child: Text(
+                      textoVersao,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: MdColors.textMuted),
+                    ),
+                  ),
               ],
             ),
           ),

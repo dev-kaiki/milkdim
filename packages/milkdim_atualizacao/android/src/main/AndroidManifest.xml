@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deixa o app pedir ao Android para instalar a própria atualização. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <provider
+            android:name="com.milkdim.milkdim_atualizacao.AtualizacaoFileProvider"
+            android:authorities="${applicationId}.milkdim_atualizacao"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/milkdim_atualizacao_pastas" />
+        </provider>
+    </application>
+</manifest>

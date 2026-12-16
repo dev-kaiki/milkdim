@@ -30,6 +30,18 @@ android {
         versionName = flutter.versionName
     }
 
+    // -Pmilkdim.abi=arm64-v8a deixa no APK só as bibliotecas desse celular: o
+    // arquivo da atualização cai para perto de um terço (scripts/publicar.ps1).
+    (project.findProperty("milkdim.abi") as String?)?.let { abi ->
+        packaging {
+            jniLibs {
+                listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                    .filter { it != abi }
+                    .forEach { excludes += "lib/$it/**" }
+            }
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

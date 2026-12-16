@@ -11,6 +11,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:milkdim_atualizacao/milkdim_atualizacao.dart';
 import 'package:milkdim_ui/milkdim_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -46,6 +47,9 @@ class HomePage extends StatefulWidget {
   /// Só para a captura visual e testes: vendido no mês atual (R$).
   final double? vendasParaCaptura;
 
+  /// Só para testes; sem ele, procura versões no Supabase.
+  final Atualizador? atualizador;
+
   const HomePage({
     super.key,
     required this.vendedor,
@@ -53,6 +57,7 @@ class HomePage extends StatefulWidget {
     this.sumidosParaCaptura,
     this.prontosParaCaptura,
     this.vendasParaCaptura,
+    this.atualizador,
   });
 
   @override
@@ -71,6 +76,10 @@ class _HomePageState extends State<HomePage> {
   /// Vendido e o mês a que o valor se refere; null enquanto não calculou.
   /// Guarda o mês junto para nunca misturar o total de um mês com o nome de outro.
   ({double valor, int ano, int mes})? _vendas;
+  /// Null na captura visual, que não usa a rede.
+  late final Atualizador? _atualizador = widget.atualizador ??
+      (widget.pendentesParaCaptura == null ? AtualizadorSupabase('vendedor') : null);
+
   bool _sincronizando = false;
   bool _enviando = false;
 
@@ -411,6 +420,11 @@ class _HomePageState extends State<HomePage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _saudacao(tt),
+                      if (_atualizador != null)
+                        AvisoAtualizacao(
+                          atualizador: _atualizador,
+                          margem: const EdgeInsets.only(top: MdSpace.md),
+                        ),
                       if (_pendentes > 0) ...[
                         const SizedBox(height: MdSpace.md),
                         _avisoPendentes(),
