@@ -67,8 +67,8 @@ void main() {
     final r = _monta();
     expect(r.titulo, 'MilkDim · Relatório de novembro de 2026');
     expect(r.geradoEm, 'Gerado em 27/11/2026 09:05');
-    expect(nomeArquivoRelatorio(2026, 3), 'Relatorio_MilkDim_2026-03.pdf');
-    expect(nomeArquivoRelatorio(2027, 12), 'Relatorio_MilkDim_2027-12.pdf');
+    expect(nomeArquivoRelatorio(2026, 3), 'Financeiro_MilkDim_2026-03.pdf');
+    expect(nomeArquivoRelatorio(2027, 12), 'Financeiro_MilkDim_2027-12.pdf');
     expect(_monta(mes: 3).titulo, 'MilkDim · Relatório de março de 2026');
   });
 
