@@ -563,6 +563,11 @@ void main() {
       final dir = Directory('build/amostra_etiqueta')
         ..createSync(recursive: true);
       final logo = _logo();
+      File('${dir.path}/etiqueta_80x50.pdf').writeAsBytesSync(
+          await gerarEtiquetaPdf(_dados(), TamanhoEtiqueta.m80x50, logo: logo));
+      File('${dir.path}/etiqueta_80x50_muitos_itens.pdf').writeAsBytesSync(
+          await gerarEtiquetaPdf(_dados(itens: 12), TamanhoEtiqueta.m80x50,
+              logo: logo));
       File('${dir.path}/etiqueta_100x100.pdf').writeAsBytesSync(
           await gerarEtiquetaPdf(_dados(), TamanhoEtiqueta.m100x100,
               logo: logo));
@@ -593,6 +598,8 @@ void main() {
       File('${dir.path}/qr.png').writeAsBytesSync(
           img.encodePng(rasterizar(conteudoQrEntrega(_uuids.first))));
       for (final n in [
+        'etiqueta_80x50.pdf',
+        'etiqueta_80x50_muitos_itens.pdf',
         'etiqueta_100x100.pdf',
         'etiqueta_100x150.pdf',
         'etiqueta_60x40_muitos_itens.pdf',

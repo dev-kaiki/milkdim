@@ -53,12 +53,13 @@ A impressão passa pelo driver do Windows. Antes de testar no Controle:
 
 - [ ] **Instalar o driver da impressora** no computador da fábrica e imprimir uma página de teste
       pelo próprio Windows. Se isso não imprime, o Controle também não vai imprimir.
-- Sugestão de impressora térmica: **Elgin L42 Pro**, com etiquetas de **100 × 100 mm**.
+- Impressora térmica com USB e driver para Windows, para rolo de **80 × 50 mm** (80 de largura).
 
 ### Tamanho da etiqueta
 
 - [ ] Na aba **Produção**, tocar na **engrenagem** do topo e escolher o tamanho:
-  - **100 × 100 mm** (padrão)
+  - **80 × 50 mm** (padrão)
+  - **100 × 100 mm**
   - **100 × 150 mm**
   - **60 × 40 mm**
 - A escolha vale **por computador**. Cada computador que imprime precisa ter o tamanho certo
@@ -178,7 +179,7 @@ Regra geral da leitura:
   Windows. Só depois tentar de novo no Controle.
 - **Etiqueta cortada ou com margens estranhas.** O tamanho escolhido no Controle (engrenagem da
   aba Produção) não é o da etiqueta que está na impressora, ou o papel do driver está
-  diferente. Escolher o tamanho certo (100 × 100, 100 × 150 ou 60 × 40 mm), ajustar o papel do
+  diferente. Escolher o tamanho certo (80 × 50, 100 × 100, 100 × 150 ou 60 × 40 mm), ajustar o papel do
   driver para o mesmo tamanho e imprimir de novo. Lembrar: a escolha vale por computador.
 - **O QR não lê.** Imprimir de novo, conferir se a etiqueta está limpa e sem dobras. Se a
   impressora borra os pontinhos, avisar para fazer o pequeno ajuste.

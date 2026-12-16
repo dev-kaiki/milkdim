@@ -680,11 +680,8 @@ Future<Uint8List> gerarEtiquetasPdf(
                       style: pw.TextStyle(
                           font: negrito, fontSize: m.fonteCabecalho)),
                   pw.SizedBox(width: _pt(2)),
-                  pw.Expanded(
-                    child: pw.Text(pronto,
-                        style: pw.TextStyle(
-                            font: normal, fontSize: m.fontePequena)),
-                  ),
+                  pw.Expanded(child: linha(m.fontePequena, pronto)),
+                  pw.SizedBox(width: _pt(1)),
                   pw.Text('Pedido ${d.numero}',
                       style: pw.TextStyle(
                           font: negrito, fontSize: m.fonteCabecalho)),
