@@ -1,8 +1,11 @@
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:milkdim_ui/milkdim_ui.dart';
 
@@ -21,7 +24,13 @@ import 'volumes.dart';
 /// cancelado (nada saiu).
 typedef EnviarParaImpressora = Future<bool> Function(Uint8List pdf, TamanhoEtiqueta t);
 
-Future<bool> _enviarPadrao(Uint8List pdf, TamanhoEtiqueta t) {
+/// No computador, abre a tela de impressão. No celular, manda o PDF para o app
+/// da impressora: a tela de impressão do Android só tem papel padrão (A4,
+/// carta), e a etiqueta sairia minúscula no canto da folha.
+Future<bool> enviarEtiqueta(Uint8List pdf, TamanhoEtiqueta t) {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return _mandarAoAppDaImpressora(pdf, t);
+  }
   final formato = PdfPageFormat(
     t.larguraMm * PdfPageFormat.mm,
     t.alturaMm * PdfPageFormat.mm,
@@ -32,6 +41,15 @@ Future<bool> _enviarPadrao(Uint8List pdf, TamanhoEtiqueta t) {
     usePrinterSettings: true,
     onLayout: (_) async => pdf,
   );
+}
+
+Future<bool> _mandarAoAppDaImpressora(Uint8List pdf, TamanhoEtiqueta t) async {
+  final pasta = await getTemporaryDirectory();
+  final nome = 'etiqueta_${t.larguraMm.round()}x${t.alturaMm.round()}.pdf';
+  final f = File('${pasta.path}${Platform.pathSeparator}$nome');
+  await f.writeAsBytes(pdf, flush: true);
+  final r = await Share.shareXFiles([XFile(f.path, mimeType: 'application/pdf')]);
+  return r.status != ShareResultStatus.dismissed;
 }
 
 /// Dados da etiqueta a partir do pedido (nome fantasia, se houver, senão o nome).
@@ -77,7 +95,7 @@ Future<bool> imprimirEtiquetaComConfirmacao(
   } catch (_) {
     tamanho = tamanhoEtiquetaPadrao;
   }
-  final envio = enviar ?? _enviarPadrao;
+  final envio = enviar ?? enviarEtiqueta;
   while (true) {
     final pdf = await gerarEtiquetaPdf(etiquetaDoPedido(p), tamanho);
     final saiu = await envio(pdf, tamanho);
@@ -311,7 +329,7 @@ Future<bool> imprimirEtiquetasComVolumes(
   } catch (_) {
     tamanho = tamanhoEtiquetaPadrao;
   }
-  final envio = enviar ?? _enviarPadrao;
+  final envio = enviar ?? enviarEtiqueta;
   final todas = etiquetasDosVolumes(etiquetaDoPedido(p), volumes);
   var lista = todas;
   var enviarAgora = true;

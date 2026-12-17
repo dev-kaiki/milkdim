@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Tamanhos de etiqueta suportados pelo Controle.
 enum TamanhoEtiqueta {
-  m80x50(80, 50),
+  m72x50(72, 50),
   m100x100(100, 100),
   m100x150(100, 150),
   m60x40(60, 40);
@@ -15,9 +15,9 @@ enum TamanhoEtiqueta {
   String get rotulo => '${larguraMm.round()} × ${alturaMm.round()} mm';
 }
 
-/// Tamanho usado enquanto ninguém escolher outro neste computador (o do rolo
-/// da fábrica).
-const tamanhoEtiquetaPadrao = TamanhoEtiqueta.m80x50;
+/// Tamanho usado enquanto ninguém escolher outro neste aparelho. O rolo
+/// tem 80 mm de largura; 72 é a medida acertada com a impressora da fábrica.
+const tamanhoEtiquetaPadrao = TamanhoEtiqueta.m72x50;
 
 const _chave = 'etiqueta_tamanho';
 

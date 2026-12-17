@@ -171,13 +171,13 @@ void main() {
       ]);
     });
 
-    test('80x50: 8 linhas numa etiqueta só; com rótulo da caixa, 6', () {
-      expect(paginarItens(8, TamanhoEtiqueta.m80x50).length, 1);
-      expect(paginarItens(9, TamanhoEtiqueta.m80x50).length, 2);
+    test('72x50: 8 linhas numa etiqueta só; com rótulo da caixa, 6', () {
+      expect(paginarItens(8, TamanhoEtiqueta.m72x50).length, 1);
+      expect(paginarItens(9, TamanhoEtiqueta.m72x50).length, 2);
       expect(
-          paginarItens(6, TamanhoEtiqueta.m80x50, comVolume: true).length, 1);
+          paginarItens(6, TamanhoEtiqueta.m72x50, comVolume: true).length, 1);
       expect(
-          paginarItens(7, TamanhoEtiqueta.m80x50, comVolume: true).length, 2);
+          paginarItens(7, TamanhoEtiqueta.m72x50, comVolume: true).length, 2);
     });
 
     test('paginarLinhas não parte um item entre páginas', () {
@@ -206,7 +206,7 @@ void main() {
           ['palavracomprida', 'b']);
     });
 
-    test('80x50: 4 produtos de nome comprido cabem numa etiqueta', () async {
+    test('72x50: 4 produtos de nome comprido cabem numa etiqueta', () async {
       final d = EtiquetaDados(
         numero: 1,
         clienteTitulo: 'Cliente Teste',
@@ -222,7 +222,7 @@ void main() {
         prontoEm: DateTime(2026, 12, 16, 14, 5),
         codigoQr: _uuids.first,
       );
-      final b = await gerarEtiquetaPdf(d, TamanhoEtiqueta.m80x50);
+      final b = await gerarEtiquetaPdf(d, TamanhoEtiqueta.m72x50);
       expect(
           RegExp(r'/Type\s*/Page(?![a-z])')
               .allMatches(String.fromCharCodes(b))
@@ -391,7 +391,7 @@ void main() {
     });
   });
 
-  group('rodapé da etiqueta 80x50', () {
+  group('rodapé da etiqueta 72x50', () {
     EtiquetaDados com(
             {String endereco = '',
             String cidade = '',
@@ -533,9 +533,9 @@ void main() {
   });
 
   group('tamanho da etiqueta', () {
-    test('padrão 80x50 e grava a escolha', () async {
+    test('padrão 72x50 e grava a escolha', () async {
       SharedPreferences.setMockInitialValues({});
-      expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m80x50);
+      expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m72x50);
       await gravarTamanhoEtiqueta(TamanhoEtiqueta.m60x40);
       expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m60x40);
       final prefs = await SharedPreferences.getInstance();
@@ -547,10 +547,15 @@ void main() {
       expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m100x100);
     });
 
+    test('quem tinha gravado o antigo 80x50 passa para 72x50', () async {
+      SharedPreferences.setMockInitialValues({'etiqueta_tamanho': 'm80x50'});
+      expect(await lerTamanhoEtiqueta(), TamanhoEtiqueta.m72x50);
+    });
+
     test('medidas e rótulos', () {
-      expect(TamanhoEtiqueta.m80x50.rotulo, '80 × 50 mm');
-      expect(TamanhoEtiqueta.m80x50.larguraMm, 80);
-      expect(TamanhoEtiqueta.m80x50.alturaMm, 50);
+      expect(TamanhoEtiqueta.m72x50.rotulo, '72 × 50 mm');
+      expect(TamanhoEtiqueta.m72x50.larguraMm, 72);
+      expect(TamanhoEtiqueta.m72x50.alturaMm, 50);
       expect(TamanhoEtiqueta.m100x100.rotulo, '100 × 100 mm');
       expect(TamanhoEtiqueta.m100x150.larguraMm, 100);
       expect(TamanhoEtiqueta.m100x150.alturaMm, 150);
@@ -563,10 +568,10 @@ void main() {
       final dir = Directory('build/amostra_etiqueta')
         ..createSync(recursive: true);
       final logo = _logo();
-      File('${dir.path}/etiqueta_80x50.pdf').writeAsBytesSync(
-          await gerarEtiquetaPdf(_dados(), TamanhoEtiqueta.m80x50, logo: logo));
-      File('${dir.path}/etiqueta_80x50_muitos_itens.pdf').writeAsBytesSync(
-          await gerarEtiquetaPdf(_dados(itens: 12), TamanhoEtiqueta.m80x50,
+      File('${dir.path}/etiqueta_72x50.pdf').writeAsBytesSync(
+          await gerarEtiquetaPdf(_dados(), TamanhoEtiqueta.m72x50, logo: logo));
+      File('${dir.path}/etiqueta_72x50_muitos_itens.pdf').writeAsBytesSync(
+          await gerarEtiquetaPdf(_dados(itens: 12), TamanhoEtiqueta.m72x50,
               logo: logo));
       File('${dir.path}/etiqueta_100x100.pdf').writeAsBytesSync(
           await gerarEtiquetaPdf(_dados(), TamanhoEtiqueta.m100x100,
@@ -598,8 +603,8 @@ void main() {
       File('${dir.path}/qr.png').writeAsBytesSync(
           img.encodePng(rasterizar(conteudoQrEntrega(_uuids.first))));
       for (final n in [
-        'etiqueta_80x50.pdf',
-        'etiqueta_80x50_muitos_itens.pdf',
+        'etiqueta_72x50.pdf',
+        'etiqueta_72x50_muitos_itens.pdf',
         'etiqueta_100x100.pdf',
         'etiqueta_100x150.pdf',
         'etiqueta_60x40_muitos_itens.pdf',

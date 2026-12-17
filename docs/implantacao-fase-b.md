@@ -49,7 +49,7 @@ transação desfeita (24/11/2026) e passou. Agora ele roda de novo, logo antes d
 
 ### Impressora
 
-A impressão passa pelo driver do Windows. Antes de testar no Controle:
+No computador, a impressão passa pelo driver do Windows. Antes de testar no Controle:
 
 - [ ] **Instalar o driver da impressora** no computador da fábrica e imprimir uma página de teste
       pelo próprio Windows. Se isso não imprime, o Controle também não vai imprimir.
@@ -58,13 +58,16 @@ A impressão passa pelo driver do Windows. Antes de testar no Controle:
 ### Tamanho da etiqueta
 
 - [ ] Na aba **Produção**, tocar na **engrenagem** do topo e escolher o tamanho:
-  - **80 × 50 mm** (padrão)
+  - **72 × 50 mm** (padrão, para o rolo de 80 × 50)
   - **100 × 100 mm**
   - **100 × 150 mm**
   - **60 × 40 mm**
-- A escolha vale **por computador**. Cada computador que imprime precisa ter o tamanho certo
+- A escolha vale **por aparelho**. Cada um que imprime precisa ter o tamanho certo
   escolhido.
 - No Windows, o tamanho do papel do driver da impressora precisa ser o mesmo da etiqueta.
+- No celular, **Imprimir etiqueta** abre a lista de apps: escolher o **app da impressora** e conferir
+  nele a mesma largura e altura. Não usar **Imprimir** do Android: ele só tem papel como A4, e a
+  etiqueta sai minúscula no canto.
 
 ### Etiqueta de teste
 
@@ -179,7 +182,7 @@ Regra geral da leitura:
   Windows. Só depois tentar de novo no Controle.
 - **Etiqueta cortada ou com margens estranhas.** O tamanho escolhido no Controle (engrenagem da
   aba Produção) não é o da etiqueta que está na impressora, ou o papel do driver está
-  diferente. Escolher o tamanho certo (80 × 50, 100 × 100, 100 × 150 ou 60 × 40 mm), ajustar o papel do
+  diferente. Escolher o tamanho certo (72 × 50, 100 × 100, 100 × 150 ou 60 × 40 mm), ajustar o papel do
   driver para o mesmo tamanho e imprimir de novo. Lembrar: a escolha vale por computador.
 - **O QR não lê.** Imprimir de novo, conferir se a etiqueta está limpa e sem dobras. Se a
   impressora borra os pontinhos, avisar para fazer o pequeno ajuste.

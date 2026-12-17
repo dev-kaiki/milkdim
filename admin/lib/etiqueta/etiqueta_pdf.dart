@@ -90,7 +90,7 @@ List<String> linhasEntrega(EtiquetaDados d) {
   ];
 }
 
-/// As duas linhas do rodapé da etiqueta em faixas (80 × 50): o endereço em
+/// As duas linhas do rodapé da etiqueta em faixas (72 × 50): o endereço em
 /// cima; cidade, CEP e telefone embaixo. Sem endereço, a cidade sobe. Nunca
 /// passa de duas linhas.
 List<String> linhasEntregaCompactas(EtiquetaDados d) {
@@ -136,7 +136,7 @@ enum _Disposicao {
   /// Etiqueta muito pequena: texto à esquerda e QR à direita, sem endereço.
   qrLateral,
 
-  /// Etiqueta larga e baixa (80 × 50): pedido e cliente na largura toda, lista
+  /// Etiqueta larga e baixa (72 × 50): pedido e cliente na largura toda, lista
   /// à esquerda com o QR à direita, e o endereço na largura toda embaixo.
   faixas,
 }
@@ -171,7 +171,7 @@ const _alturaTexto = 1.3;
 const _gapMm = 1.5;
 
 const _medidas = {
-  TamanhoEtiqueta.m80x50: _Medidas(
+  TamanhoEtiqueta.m72x50: _Medidas(
     margemMm: 2,
     qrMm: 26.5,
     fonteCabecalho: 11,
